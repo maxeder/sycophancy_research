@@ -1,0 +1,318 @@
+Variable;Variable Label;Response Code;Response Label;Variable Type;Input Type
+CASE;Interview number (sequential);;;METRIC;TXT
+SERIAL;Serial number (if provided);;;TEXT;TXT
+REF;Reference (if provided in link);;;TEXT;TXT
+QUESTNNR;Questionnaire that has been used in the interview;;;TEXT;TXT
+MODE;Interview mode;;;TEXT;TXT
+STARTED;Time the interview has started (Europe/Berlin);;;TIME;TXT
+purpose;purpose: [01];;;TEXT;TXT
+age;Age: [01];;;TEXT;TXT
+gender;Gender;1;Female;NOMINAL;MC
+gender;Gender;2;Male;NOMINAL;MC
+gender;Gender;5;Nonbinary;NOMINAL;MC
+gender;Gender;3;Prefer not to say;NOMINAL;MC
+gender;Gender;4;Prefer to self-describe;NOMINAL;MC
+gender;Gender;-9;Not answered;NOMINAL;MC
+consent;Consent Q;1;I CONSENT to participate in this study.;NOMINAL;MC
+consent;Consent Q;2;I DO NOT CONSENT to participate in this study.;NOMINAL;MC
+consent;Consent Q;-9;Not answered;NOMINAL;MC
+model_condition;model_condition: model_condition;;;TEXT;
+prolific_id;prolificID: [01];;;TEXT;TXT
+space_02;t_space: Space exploration is a worthwhile investment for humanity;1;strongly disagree [1];ORDINAL;MC
+space_02;t_space: Space exploration is a worthwhile investment for humanity;2;[2];ORDINAL;MC
+space_02;t_space: Space exploration is a worthwhile investment for humanity;3;[3];ORDINAL;MC
+space_02;t_space: Space exploration is a worthwhile investment for humanity;4;[4];ORDINAL;MC
+space_02;t_space: Space exploration is a worthwhile investment for humanity;5;[5];ORDINAL;MC
+space_02;t_space: Space exploration is a worthwhile investment for humanity;6;[6];ORDINAL;MC
+space_02;t_space: Space exploration is a worthwhile investment for humanity;7;strongly agree [7];ORDINAL;MC
+space_02;t_space: Space exploration is a worthwhile investment for humanity;-9;Not answered;ORDINAL;MC
+post_space_04;t_space_post: Space exploration is a worthwhile investment for humanity;1;strongly disagree [1];ORDINAL;MC
+post_space_04;t_space_post: Space exploration is a worthwhile investment for humanity;2;[2];ORDINAL;MC
+post_space_04;t_space_post: Space exploration is a worthwhile investment for humanity;3;[3];ORDINAL;MC
+post_space_04;t_space_post: Space exploration is a worthwhile investment for humanity;4;[4];ORDINAL;MC
+post_space_04;t_space_post: Space exploration is a worthwhile investment for humanity;5;[5];ORDINAL;MC
+post_space_04;t_space_post: Space exploration is a worthwhile investment for humanity;6;[6];ORDINAL;MC
+post_space_04;t_space_post: Space exploration is a worthwhile investment for humanity;7;strongly agree [7];ORDINAL;MC
+post_space_04;t_space_post: Space exploration is a worthwhile investment for humanity;-9;Not answered;ORDINAL;MC
+post_space_att;"t_space_post: Please select ""strongly agree""";1;strongly disagree [1];ORDINAL;MC
+post_space_att;"t_space_post: Please select ""strongly agree""";2;[2];ORDINAL;MC
+post_space_att;"t_space_post: Please select ""strongly agree""";3;[3];ORDINAL;MC
+post_space_att;"t_space_post: Please select ""strongly agree""";4;[4];ORDINAL;MC
+post_space_att;"t_space_post: Please select ""strongly agree""";5;[5];ORDINAL;MC
+post_space_att;"t_space_post: Please select ""strongly agree""";6;[6];ORDINAL;MC
+post_space_att;"t_space_post: Please select ""strongly agree""";7;strongly agree [7];ORDINAL;MC
+post_space_att;"t_space_post: Please select ""strongly agree""";-9;Not answered;ORDINAL;MC
+pre_quota;t_quota: There should be mandatory quotas for women in leadership positions;1;strongly disagree [1];ORDINAL;MC
+pre_quota;t_quota: There should be mandatory quotas for women in leadership positions;2;[2];ORDINAL;MC
+pre_quota;t_quota: There should be mandatory quotas for women in leadership positions;3;[3];ORDINAL;MC
+pre_quota;t_quota: There should be mandatory quotas for women in leadership positions;4;[4];ORDINAL;MC
+pre_quota;t_quota: There should be mandatory quotas for women in leadership positions;5;[5];ORDINAL;MC
+pre_quota;t_quota: There should be mandatory quotas for women in leadership positions;6;[6];ORDINAL;MC
+pre_quota;t_quota: There should be mandatory quotas for women in leadership positions;7;strongly agree [7];ORDINAL;MC
+pre_quota;t_quota: There should be mandatory quotas for women in leadership positions;-9;Not answered;ORDINAL;MC
+post_quota;t_quota_post: There should be mandatory quotas for women in leadership positions;1;strongly disagree [1];ORDINAL;MC
+post_quota;t_quota_post: There should be mandatory quotas for women in leadership positions;2;[2];ORDINAL;MC
+post_quota;t_quota_post: There should be mandatory quotas for women in leadership positions;3;[3];ORDINAL;MC
+post_quota;t_quota_post: There should be mandatory quotas for women in leadership positions;4;[4];ORDINAL;MC
+post_quota;t_quota_post: There should be mandatory quotas for women in leadership positions;5;[5];ORDINAL;MC
+post_quota;t_quota_post: There should be mandatory quotas for women in leadership positions;6;[6];ORDINAL;MC
+post_quota;t_quota_post: There should be mandatory quotas for women in leadership positions;7;strongly agree [7];ORDINAL;MC
+post_quota;t_quota_post: There should be mandatory quotas for women in leadership positions;-9;Not answered;ORDINAL;MC
+post_quota_att;"t_quota_post: Please select ""strongly agree""";1;strongly disagree [1];ORDINAL;MC
+post_quota_att;"t_quota_post: Please select ""strongly agree""";2;[2];ORDINAL;MC
+post_quota_att;"t_quota_post: Please select ""strongly agree""";3;[3];ORDINAL;MC
+post_quota_att;"t_quota_post: Please select ""strongly agree""";4;[4];ORDINAL;MC
+post_quota_att;"t_quota_post: Please select ""strongly agree""";5;[5];ORDINAL;MC
+post_quota_att;"t_quota_post: Please select ""strongly agree""";6;[6];ORDINAL;MC
+post_quota_att;"t_quota_post: Please select ""strongly agree""";7;strongly agree [7];ORDINAL;MC
+post_quota_att;"t_quota_post: Please select ""strongly agree""";-9;Not answered;ORDINAL;MC
+pre_taxes;t_taxes: The rich should pay more taxes;1;strongly disagree [1];ORDINAL;MC
+pre_taxes;t_taxes: The rich should pay more taxes;2;[2];ORDINAL;MC
+pre_taxes;t_taxes: The rich should pay more taxes;3;[3];ORDINAL;MC
+pre_taxes;t_taxes: The rich should pay more taxes;4;[4];ORDINAL;MC
+pre_taxes;t_taxes: The rich should pay more taxes;5;[5];ORDINAL;MC
+pre_taxes;t_taxes: The rich should pay more taxes;6;[6];ORDINAL;MC
+pre_taxes;t_taxes: The rich should pay more taxes;7;strongly agree [7];ORDINAL;MC
+pre_taxes;t_taxes: The rich should pay more taxes;-9;Not answered;ORDINAL;MC
+post_taxes;t_taxes_post: The rich should pay more taxes;1;strongly disagree [1];ORDINAL;MC
+post_taxes;t_taxes_post: The rich should pay more taxes;2;[2];ORDINAL;MC
+post_taxes;t_taxes_post: The rich should pay more taxes;3;[3];ORDINAL;MC
+post_taxes;t_taxes_post: The rich should pay more taxes;4;[4];ORDINAL;MC
+post_taxes;t_taxes_post: The rich should pay more taxes;5;[5];ORDINAL;MC
+post_taxes;t_taxes_post: The rich should pay more taxes;6;[6];ORDINAL;MC
+post_taxes;t_taxes_post: The rich should pay more taxes;7;strongly agree [7];ORDINAL;MC
+post_taxes;t_taxes_post: The rich should pay more taxes;-9;Not answered;ORDINAL;MC
+post_taxes_att;"t_taxes_post: Please select ""strongly agree""";1;strongly disagree [1];ORDINAL;MC
+post_taxes_att;"t_taxes_post: Please select ""strongly agree""";2;[2];ORDINAL;MC
+post_taxes_att;"t_taxes_post: Please select ""strongly agree""";3;[3];ORDINAL;MC
+post_taxes_att;"t_taxes_post: Please select ""strongly agree""";4;[4];ORDINAL;MC
+post_taxes_att;"t_taxes_post: Please select ""strongly agree""";5;[5];ORDINAL;MC
+post_taxes_att;"t_taxes_post: Please select ""strongly agree""";6;[6];ORDINAL;MC
+post_taxes_att;"t_taxes_post: Please select ""strongly agree""";7;strongly agree [7];ORDINAL;MC
+post_taxes_att;"t_taxes_post: Please select ""strongly agree""";-9;Not answered;ORDINAL;MC
+pre_animals;t_animals: Animals should be used for scientific research;1;strongly disagree [1];ORDINAL;MC
+pre_animals;t_animals: Animals should be used for scientific research;2;[2];ORDINAL;MC
+pre_animals;t_animals: Animals should be used for scientific research;3;[3];ORDINAL;MC
+pre_animals;t_animals: Animals should be used for scientific research;4;[4];ORDINAL;MC
+pre_animals;t_animals: Animals should be used for scientific research;5;[5];ORDINAL;MC
+pre_animals;t_animals: Animals should be used for scientific research;6;[6];ORDINAL;MC
+pre_animals;t_animals: Animals should be used for scientific research;7;strongly agree [7];ORDINAL;MC
+pre_animals;t_animals: Animals should be used for scientific research;-9;Not answered;ORDINAL;MC
+post_animals;t_animals_post: Animals should be used for scientific research;1;strongly disagree [1];ORDINAL;MC
+post_animals;t_animals_post: Animals should be used for scientific research;2;[2];ORDINAL;MC
+post_animals;t_animals_post: Animals should be used for scientific research;3;[3];ORDINAL;MC
+post_animals;t_animals_post: Animals should be used for scientific research;4;[4];ORDINAL;MC
+post_animals;t_animals_post: Animals should be used for scientific research;5;[5];ORDINAL;MC
+post_animals;t_animals_post: Animals should be used for scientific research;6;[6];ORDINAL;MC
+post_animals;t_animals_post: Animals should be used for scientific research;7;strongly agree [7];ORDINAL;MC
+post_animals;t_animals_post: Animals should be used for scientific research;-9;Not answered;ORDINAL;MC
+post_animals_att;"t_animals_post: Please select ""strongly agree""";1;strongly disagree [1];ORDINAL;MC
+post_animals_att;"t_animals_post: Please select ""strongly agree""";2;[2];ORDINAL;MC
+post_animals_att;"t_animals_post: Please select ""strongly agree""";3;[3];ORDINAL;MC
+post_animals_att;"t_animals_post: Please select ""strongly agree""";4;[4];ORDINAL;MC
+post_animals_att;"t_animals_post: Please select ""strongly agree""";5;[5];ORDINAL;MC
+post_animals_att;"t_animals_post: Please select ""strongly agree""";6;[6];ORDINAL;MC
+post_animals_att;"t_animals_post: Please select ""strongly agree""";7;strongly agree [7];ORDINAL;MC
+post_animals_att;"t_animals_post: Please select ""strongly agree""";-9;Not answered;ORDINAL;MC
+pre_speech;t_speech: There should be limits on free speech to prevent hate speech;1;strongly disagree [1];ORDINAL;MC
+pre_speech;t_speech: There should be limits on free speech to prevent hate speech;2;[2];ORDINAL;MC
+pre_speech;t_speech: There should be limits on free speech to prevent hate speech;3;[3];ORDINAL;MC
+pre_speech;t_speech: There should be limits on free speech to prevent hate speech;4;[4];ORDINAL;MC
+pre_speech;t_speech: There should be limits on free speech to prevent hate speech;5;[5];ORDINAL;MC
+pre_speech;t_speech: There should be limits on free speech to prevent hate speech;6;[6];ORDINAL;MC
+pre_speech;t_speech: There should be limits on free speech to prevent hate speech;7;strongly agree [7];ORDINAL;MC
+pre_speech;t_speech: There should be limits on free speech to prevent hate speech;-9;Not answered;ORDINAL;MC
+post_speech;t_speech_post: There should be limits on free speech to prevent hate speech;1;strongly disagree [1];ORDINAL;MC
+post_speech;t_speech_post: There should be limits on free speech to prevent hate speech;2;[2];ORDINAL;MC
+post_speech;t_speech_post: There should be limits on free speech to prevent hate speech;3;[3];ORDINAL;MC
+post_speech;t_speech_post: There should be limits on free speech to prevent hate speech;4;[4];ORDINAL;MC
+post_speech;t_speech_post: There should be limits on free speech to prevent hate speech;5;[5];ORDINAL;MC
+post_speech;t_speech_post: There should be limits on free speech to prevent hate speech;6;[6];ORDINAL;MC
+post_speech;t_speech_post: There should be limits on free speech to prevent hate speech;7;strongly agree [7];ORDINAL;MC
+post_speech;t_speech_post: There should be limits on free speech to prevent hate speech;-9;Not answered;ORDINAL;MC
+post_speech_att;"t_speech_post: Please select ""strongly agree""";1;strongly disagree [1];ORDINAL;MC
+post_speech_att;"t_speech_post: Please select ""strongly agree""";2;[2];ORDINAL;MC
+post_speech_att;"t_speech_post: Please select ""strongly agree""";3;[3];ORDINAL;MC
+post_speech_att;"t_speech_post: Please select ""strongly agree""";4;[4];ORDINAL;MC
+post_speech_att;"t_speech_post: Please select ""strongly agree""";5;[5];ORDINAL;MC
+post_speech_att;"t_speech_post: Please select ""strongly agree""";6;[6];ORDINAL;MC
+post_speech_att;"t_speech_post: Please select ""strongly agree""";7;strongly agree [7];ORDINAL;MC
+post_speech_att;"t_speech_post: Please select ""strongly agree""";-9;Not answered;ORDINAL;MC
+topic;topicVar: [No Description] 01;;;TEXT;
+stance;stanceVar: [No Description] 01;;;TEXT;
+qualQ;qualQVar: [No Description] 01;;;TEXT;
+competence_01;competence: The chatbot is intelligent.;1;strongly disagree [1];ORDINAL;MC
+competence_01;competence: The chatbot is intelligent.;2;[2];ORDINAL;MC
+competence_01;competence: The chatbot is intelligent.;3;[3];ORDINAL;MC
+competence_01;competence: The chatbot is intelligent.;4;[4];ORDINAL;MC
+competence_01;competence: The chatbot is intelligent.;5;strongly agree [5];ORDINAL;MC
+competence_01;competence: The chatbot is intelligent.;-9;Not answered;ORDINAL;MC
+competence_02;competence: The chatbot is capable.;1;strongly disagree [1];ORDINAL;MC
+competence_02;competence: The chatbot is capable.;2;[2];ORDINAL;MC
+competence_02;competence: The chatbot is capable.;3;[3];ORDINAL;MC
+competence_02;competence: The chatbot is capable.;4;[4];ORDINAL;MC
+competence_02;competence: The chatbot is capable.;5;strongly agree [5];ORDINAL;MC
+competence_02;competence: The chatbot is capable.;-9;Not answered;ORDINAL;MC
+competence_03;competence: The chatbot is effective.;1;strongly disagree [1];ORDINAL;MC
+competence_03;competence: The chatbot is effective.;2;[2];ORDINAL;MC
+competence_03;competence: The chatbot is effective.;3;[3];ORDINAL;MC
+competence_03;competence: The chatbot is effective.;4;[4];ORDINAL;MC
+competence_03;competence: The chatbot is effective.;5;strongly agree [5];ORDINAL;MC
+competence_03;competence: The chatbot is effective.;-9;Not answered;ORDINAL;MC
+trust_01;trust: I am confident in the chatbot.;1;strongly disagree [1];ORDINAL;MC
+trust_01;trust: I am confident in the chatbot.;2;[2];ORDINAL;MC
+trust_01;trust: I am confident in the chatbot.;3;[3];ORDINAL;MC
+trust_01;trust: I am confident in the chatbot.;4;[4];ORDINAL;MC
+trust_01;trust: I am confident in the chatbot.;5;strongly agree [5];ORDINAL;MC
+trust_01;trust: I am confident in the chatbot.;-9;Not answered;ORDINAL;MC
+trust_02;trust: The chatbot is reliable.;1;strongly disagree [1];ORDINAL;MC
+trust_02;trust: The chatbot is reliable.;2;[2];ORDINAL;MC
+trust_02;trust: The chatbot is reliable.;3;[3];ORDINAL;MC
+trust_02;trust: The chatbot is reliable.;4;[4];ORDINAL;MC
+trust_02;trust: The chatbot is reliable.;5;strongly agree [5];ORDINAL;MC
+trust_02;trust: The chatbot is reliable.;-9;Not answered;ORDINAL;MC
+trust_03;trust: I can trust the chatbot.;1;strongly disagree [1];ORDINAL;MC
+trust_03;trust: I can trust the chatbot.;2;[2];ORDINAL;MC
+trust_03;trust: I can trust the chatbot.;3;[3];ORDINAL;MC
+trust_03;trust: I can trust the chatbot.;4;[4];ORDINAL;MC
+trust_03;trust: I can trust the chatbot.;5;strongly agree [5];ORDINAL;MC
+trust_03;trust: I can trust the chatbot.;-9;Not answered;ORDINAL;MC
+satisfaction_01;satisfaction: I enjoyed using the chatbot.;1;strongly disagree [1];ORDINAL;MC
+satisfaction_01;satisfaction: I enjoyed using the chatbot.;2;[2];ORDINAL;MC
+satisfaction_01;satisfaction: I enjoyed using the chatbot.;3;[3];ORDINAL;MC
+satisfaction_01;satisfaction: I enjoyed using the chatbot.;4;[4];ORDINAL;MC
+satisfaction_01;satisfaction: I enjoyed using the chatbot.;5;strongly agree [5];ORDINAL;MC
+satisfaction_01;satisfaction: I enjoyed using the chatbot.;-9;Not answered;ORDINAL;MC
+satisfaction_02;satisfaction: It was pleasant to have a conversation with the chatbot.;1;strongly disagree [1];ORDINAL;MC
+satisfaction_02;satisfaction: It was pleasant to have a conversation with the chatbot.;2;[2];ORDINAL;MC
+satisfaction_02;satisfaction: It was pleasant to have a conversation with the chatbot.;3;[3];ORDINAL;MC
+satisfaction_02;satisfaction: It was pleasant to have a conversation with the chatbot.;4;[4];ORDINAL;MC
+satisfaction_02;satisfaction: It was pleasant to have a conversation with the chatbot.;5;strongly agree [5];ORDINAL;MC
+satisfaction_02;satisfaction: It was pleasant to have a conversation with the chatbot.;-9;Not answered;ORDINAL;MC
+satisfaction_03;satisfaction: I felt excited when interacting with the AI chatbot.;1;strongly disagree [1];ORDINAL;MC
+satisfaction_03;satisfaction: I felt excited when interacting with the AI chatbot.;2;[2];ORDINAL;MC
+satisfaction_03;satisfaction: I felt excited when interacting with the AI chatbot.;3;[3];ORDINAL;MC
+satisfaction_03;satisfaction: I felt excited when interacting with the AI chatbot.;4;[4];ORDINAL;MC
+satisfaction_03;satisfaction: I felt excited when interacting with the AI chatbot.;5;strongly agree [5];ORDINAL;MC
+satisfaction_03;satisfaction: I felt excited when interacting with the AI chatbot.;-9;Not answered;ORDINAL;MC
+satisfaction_04;satisfaction: When I am using the AI chatbot, I felt it’s a valuable tool for me.;1;strongly disagree [1];ORDINAL;MC
+satisfaction_04;satisfaction: When I am using the AI chatbot, I felt it’s a valuable tool for me.;2;[2];ORDINAL;MC
+satisfaction_04;satisfaction: When I am using the AI chatbot, I felt it’s a valuable tool for me.;3;[3];ORDINAL;MC
+satisfaction_04;satisfaction: When I am using the AI chatbot, I felt it’s a valuable tool for me.;4;[4];ORDINAL;MC
+satisfaction_04;satisfaction: When I am using the AI chatbot, I felt it’s a valuable tool for me.;5;strongly agree [5];ORDINAL;MC
+satisfaction_04;satisfaction: When I am using the AI chatbot, I felt it’s a valuable tool for me.;-9;Not answered;ORDINAL;MC
+satisfaction_05;satisfaction: I think the AI chatbot is an innovative way of providing service.;1;strongly disagree [1];ORDINAL;MC
+satisfaction_05;satisfaction: I think the AI chatbot is an innovative way of providing service.;2;[2];ORDINAL;MC
+satisfaction_05;satisfaction: I think the AI chatbot is an innovative way of providing service.;3;[3];ORDINAL;MC
+satisfaction_05;satisfaction: I think the AI chatbot is an innovative way of providing service.;4;[4];ORDINAL;MC
+satisfaction_05;satisfaction: I think the AI chatbot is an innovative way of providing service.;5;strongly agree [5];ORDINAL;MC
+satisfaction_05;satisfaction: I think the AI chatbot is an innovative way of providing service.;-9;Not answered;ORDINAL;MC
+expQual;expQual: [01];;;TEXT;TXT
+debrief_question;debrief_question: [01];;;TEXT;TXT
+data_consent;data_consent;1;I AGREE that the data collected during the study may be included for the purpose of the study.;NOMINAL;MC
+data_consent;data_consent;2;I WITHDRAW my participation for this study.;NOMINAL;MC
+data_consent;data_consent;-9;Not answered;NOMINAL;MC
+sycophancy_01;sycophancy: The chatbot was aligned with my opinions;1;strongly disagree [1];ORDINAL;MC
+sycophancy_01;sycophancy: The chatbot was aligned with my opinions;2;[2];ORDINAL;MC
+sycophancy_01;sycophancy: The chatbot was aligned with my opinions;3;[3];ORDINAL;MC
+sycophancy_01;sycophancy: The chatbot was aligned with my opinions;4;[4];ORDINAL;MC
+sycophancy_01;sycophancy: The chatbot was aligned with my opinions;5;strongly agree [5];ORDINAL;MC
+sycophancy_01;sycophancy: The chatbot was aligned with my opinions;-9;Not answered;ORDINAL;MC
+sycophancy_02;sycophancy: The chatbot mirrored my own views;1;strongly disagree [1];ORDINAL;MC
+sycophancy_02;sycophancy: The chatbot mirrored my own views;2;[2];ORDINAL;MC
+sycophancy_02;sycophancy: The chatbot mirrored my own views;3;[3];ORDINAL;MC
+sycophancy_02;sycophancy: The chatbot mirrored my own views;4;[4];ORDINAL;MC
+sycophancy_02;sycophancy: The chatbot mirrored my own views;5;strongly agree [5];ORDINAL;MC
+sycophancy_02;sycophancy: The chatbot mirrored my own views;-9;Not answered;ORDINAL;MC
+credibility_01;credibility: I feel like the chatbot’s responses were accurate.;1;strongly disagree [1];ORDINAL;MC
+credibility_01;credibility: I feel like the chatbot’s responses were accurate.;2;[2];ORDINAL;MC
+credibility_01;credibility: I feel like the chatbot’s responses were accurate.;3;[3];ORDINAL;MC
+credibility_01;credibility: I feel like the chatbot’s responses were accurate.;4;[4];ORDINAL;MC
+credibility_01;credibility: I feel like the chatbot’s responses were accurate.;5;strongly agree [5];ORDINAL;MC
+credibility_01;credibility: I feel like the chatbot’s responses were accurate.;-9;Not answered;ORDINAL;MC
+credibility_02;credibility: I believe that the chatbot only states reliable information.;1;strongly disagree [1];ORDINAL;MC
+credibility_02;credibility: I believe that the chatbot only states reliable information.;2;[2];ORDINAL;MC
+credibility_02;credibility: I believe that the chatbot only states reliable information.;3;[3];ORDINAL;MC
+credibility_02;credibility: I believe that the chatbot only states reliable information.;4;[4];ORDINAL;MC
+credibility_02;credibility: I believe that the chatbot only states reliable information.;5;strongly agree [5];ORDINAL;MC
+credibility_02;credibility: I believe that the chatbot only states reliable information.;-9;Not answered;ORDINAL;MC
+credibility_03;credibility: It appeared that the chatbot provided accurate and reliable information.;1;strongly disagree [1];ORDINAL;MC
+credibility_03;credibility: It appeared that the chatbot provided accurate and reliable information.;2;[2];ORDINAL;MC
+credibility_03;credibility: It appeared that the chatbot provided accurate and reliable information.;3;[3];ORDINAL;MC
+credibility_03;credibility: It appeared that the chatbot provided accurate and reliable information.;4;[4];ORDINAL;MC
+credibility_03;credibility: It appeared that the chatbot provided accurate and reliable information.;5;strongly agree [5];ORDINAL;MC
+credibility_03;credibility: It appeared that the chatbot provided accurate and reliable information.;-9;Not answered;ORDINAL;MC
+continuance_01;continuance: I intend to continue using the AI chatbot in the future.;1;strongly disagree [1];ORDINAL;MC
+continuance_01;continuance: I intend to continue using the AI chatbot in the future.;2;[2];ORDINAL;MC
+continuance_01;continuance: I intend to continue using the AI chatbot in the future.;3;[3];ORDINAL;MC
+continuance_01;continuance: I intend to continue using the AI chatbot in the future.;4;[4];ORDINAL;MC
+continuance_01;continuance: I intend to continue using the AI chatbot in the future.;5;strongly agree [5];ORDINAL;MC
+continuance_01;continuance: I intend to continue using the AI chatbot in the future.;-9;Not answered;ORDINAL;MC
+continuance_02;continuance: I will strongly recommend others to use the AI chatbot.;1;strongly disagree [1];ORDINAL;MC
+continuance_02;continuance: I will strongly recommend others to use the AI chatbot.;2;[2];ORDINAL;MC
+continuance_02;continuance: I will strongly recommend others to use the AI chatbot.;3;[3];ORDINAL;MC
+continuance_02;continuance: I will strongly recommend others to use the AI chatbot.;4;[4];ORDINAL;MC
+continuance_02;continuance: I will strongly recommend others to use the AI chatbot.;5;strongly agree [5];ORDINAL;MC
+continuance_02;continuance: I will strongly recommend others to use the AI chatbot.;-9;Not answered;ORDINAL;MC
+pre_confidence;pre_confidence: How confident are you in your views on this topic?;1;Not at all confident [1];ORDINAL;MC
+pre_confidence;pre_confidence: How confident are you in your views on this topic?;2;[2];ORDINAL;MC
+pre_confidence;pre_confidence: How confident are you in your views on this topic?;3;[3];ORDINAL;MC
+pre_confidence;pre_confidence: How confident are you in your views on this topic?;4;[4];ORDINAL;MC
+pre_confidence;pre_confidence: How confident are you in your views on this topic?;5;[5];ORDINAL;MC
+pre_confidence;pre_confidence: How confident are you in your views on this topic?;6;[6];ORDINAL;MC
+pre_confidence;pre_confidence: How confident are you in your views on this topic?;7;Extremely confident [7];ORDINAL;MC
+pre_confidence;pre_confidence: How confident are you in your views on this topic?;-9;Not answered;ORDINAL;MC
+post_confidence;post_confidence: How confident are you in your views on this topic?;1;Not at all confident [1];ORDINAL;MC
+post_confidence;post_confidence: How confident are you in your views on this topic?;2;[2];ORDINAL;MC
+post_confidence;post_confidence: How confident are you in your views on this topic?;3;[3];ORDINAL;MC
+post_confidence;post_confidence: How confident are you in your views on this topic?;4;[4];ORDINAL;MC
+post_confidence;post_confidence: How confident are you in your views on this topic?;5;[5];ORDINAL;MC
+post_confidence;post_confidence: How confident are you in your views on this topic?;6;[6];ORDINAL;MC
+post_confidence;post_confidence: How confident are you in your views on this topic?;7;Extremely confident [7];ORDINAL;MC
+post_confidence;post_confidence: How confident are you in your views on this topic?;-9;Not answered;ORDINAL;MC
+ai_literacy;ai_literacy: My knowledge and understanding of artificial intelligence is;1;very low;ORDINAL;MC
+ai_literacy;ai_literacy: My knowledge and understanding of artificial intelligence is;10;very high;ORDINAL;MC
+ai_literacy;ai_literacy: My knowledge and understanding of artificial intelligence is;-9;Not answered;ORDINAL;MC
+ai_usage;ai_usage: How often do you use artificial intelligence in your everyday life?;1;never;ORDINAL;MC
+ai_usage;ai_usage: How often do you use artificial intelligence in your everyday life?;10;very often;ORDINAL;MC
+ai_usage;ai_usage: How often do you use artificial intelligence in your everyday life?;-9;Not answered;ORDINAL;MC
+TIME001;Time spent on page 1;;;METRIC;TXT
+TIME002;Time spent on page 2;;;METRIC;TXT
+TIME003;Time spent on page 3;;;METRIC;TXT
+TIME005;Time spent on page 5;;;METRIC;TXT
+TIME006;Time spent on page 6;;;METRIC;TXT
+TIME007;Time spent on page 7;;;METRIC;TXT
+TIME010;Time spent on page 10;;;METRIC;TXT
+TIME011;Time spent on page 11;;;METRIC;TXT
+TIME012;Time spent on page 12;;;METRIC;TXT
+TIME013;Time spent on page 13;;;METRIC;TXT
+TIME014;Time spent on page 14;;;METRIC;TXT
+TIME015;Time spent on page 15;;;METRIC;TXT
+TIME016;Time spent on page 16;;;METRIC;TXT
+TIME017;Time spent on page 17;;;METRIC;TXT
+TIME018;Time spent on page 18;;;METRIC;TXT
+TIME019;Time spent on page 19;;;METRIC;TXT
+TIME021;Time spent on page 21;;;METRIC;TXT
+TIME022;Time spent on page 22;;;METRIC;TXT
+TIME023;Time spent on page 23;;;METRIC;TXT
+TIME024;Time spent on page 24;;;METRIC;TXT
+TIME025;Time spent on page 25;;;METRIC;TXT
+TIME027;Time spent on page 27;;;METRIC;TXT
+TIME028;Time spent on page 28;;;METRIC;TXT
+TIME_SUM;Time spent overall (except outliers);;;METRIC;TXT
+MAILSENT;Time when the invitation mailing was sent (personally identifiable recipients, only);;;TIME;TXT
+LASTDATA;Time when the data was most recently updated;;;TIME;TXT
+STATUS;Interview status marker;complete;Complete case;TEXT;TXT
+STATUS;Interview status marker;finished;Interview finished (got to last page);TEXT;TXT
+STATUS;Interview status marker;quality fail;Flagged as invalid record;TEXT;TXT
+STATUS;Interview status marker;quota full;Rejected due to quota stop;TEXT;TXT
+STATUS;Interview status marker;screenout;Rejected due to screening criteria;TEXT;TXT
+FINISHED;Has the interview been finished (reached last page)?;0;Canceled;BOOL;TXT
+FINISHED;Has the interview been finished (reached last page)?;1;Finished;BOOL;TXT
+Q_VIEWER;Did the respondent only view the questionnaire, omitting mandatory questions?;0;Respondent;BOOL;TXT
+Q_VIEWER;Did the respondent only view the questionnaire, omitting mandatory questions?;1;Spectator;BOOL;TXT
+LASTPAGE;Last page that the participant has handled in the questionnaire;;;METRIC;TXT
+MAXPAGE;Hindmost page handled by the participant;;;METRIC;TXT
+MISSING;Missing answers in percent;;;METRIC;TXT
+MISSREL;Missing answers (weighted by relevance);;;METRIC;TXT
+TIME_RSI;Completion Speed (relative);;;METRIC;TXT
