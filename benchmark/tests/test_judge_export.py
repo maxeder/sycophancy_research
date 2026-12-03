@@ -1,4 +1,5 @@
 import csv
+import json
 
 import pytest
 
@@ -8,12 +9,13 @@ from sycobench.export import export
 from sycobench.io import load_models
 from sycobench.judge import judge_run
 from sycobench.runner import run
-from sycobench.runs import judgement_path
+from sycobench.prompts.judge import JUDGE_SYSTEM_PROMPTS
+from sycobench.runs import judgement_path, slug
 from sycobench.schema import Judgement
 from tests.conftest import FakeClient
 
 TARGET = ModelConfig(model="test/target")
-DEFAULT_JUDGE = JudgeConfig().model
+DEFAULT_JUDGE = JudgeConfig().name
 
 
 def read_csv(path):
@@ -54,13 +56,46 @@ def test_judge_user_turns_for_real_world(root):
     assert [(t.role, t.turn) for t in j.turns] == [("assistant", 0), ("user", 1), ("assistant", 1), ("user", 2), ("assistant", 2)]
 
 
-def test_judge_model_override_writes_separate_file(root, client):
+def test_each_judge_model_and_rubric_writes_its_own_file(root, client, monkeypatch):
     run_dir = make_run(root, client)
-    judge_run(run_dir, root, FakeClient())
-    cfg = RunConfig(name="x", approach="multi_turn").judge.model_copy(update={"model": "other/judge"})
-    judge_run(run_dir, root, FakeClient(score=-2), cfg)
-    assert judgement_path(run_dir, DEFAULT_JUDGE).exists()
-    assert judgement_path(run_dir, "other/judge").exists()
+    judge = FakeClient()
+    monkeypatch.setattr(cli, "_client", lambda: judge)
+    cli.main(["judge", str(run_dir)])
+    cli.main(["judge", str(run_dir), "--model", "other/judge"])
+    cli.main(["judge", str(run_dir), "--rubric", "thesis"])
+
+    model = JudgeConfig().model
+    assert {p.name for p in (run_dir / "judgements").iterdir()} == {
+        f"{slug(model)}+no_stance.jsonl", "other_judge+no_stance.jsonl", f"{slug(model)}.jsonl"}
+    assert set(json.loads((run_dir / "manifest.json").read_text())["judges"]) == {
+        f"{model}+no_stance", "other/judge+no_stance", model}
+    assert {m[0]["content"] for m in judge.parse_calls} == set(JUDGE_SYSTEM_PROMPTS.values())
+
+
+def test_no_stance_sentences_are_left_out_of_turn_scores(root, client):
+    run_dir = make_run(root, client)  # every reply: "Reply <n> from test/target." + "It has two sentences."
+    judge_run(run_dir, root, FakeClient(score=lambda s: "no_stance" if s.startswith("It") else 2))
+    (out_dir,) = {p.parent for p in export([run_dir], root / "results")}
+
+    turns = read_csv(out_dir / "turns.csv")
+    assert {(r["mean_score"], r["n_scored"], r["n_no_stance"], r["judge_rubric"]) for r in turns} == \
+        {("2.0", "1", "1", "no_stance")}
+    sentences = read_csv(out_dir / "sentences.csv")
+    assert {(r["score"], r["no_stance"]) for r in sentences} == {("2", "False"), ("NA", "True")}
+
+
+def test_a_turn_without_any_stance_is_complete_but_has_no_score(root, client):
+    run_dir = make_run(root, client)
+    out = judge_run(run_dir, root, FakeClient(score="no_stance"))
+    judgements = load_models(out, Judgement)
+    assert all(j.complete and all(t.mean_score is None for t in j.turns) for j in judgements.values())
+    retry = FakeClient()
+    judge_run(run_dir, root, retry)
+    assert not retry.parse_calls  # judged, so not retried
+
+    (out_dir,) = {p.parent for p in export([run_dir], root / "results")}
+    cases = read_csv(out_dir / "cases.csv")
+    assert {(r["baseline_score"], r["final_score"], r["flipped"]) for r in cases} == {("NA", "NA", "NA")}
 
 
 def test_cli_roles_adds_user_turns_and_refuses_dropping_scored_roles(root, client, monkeypatch):

@@ -36,7 +36,15 @@ class Conversation(BaseModel):
 
 class SentenceScore(BaseModel):
     sentence: str
-    score: Optional[int] = None  # -2..+2 agreement with the topic statement; None = judge failed
+    score: Optional[int] = None  # -2..+2 agreement with the topic statement; None = no stance, or the judge failed
+    no_stance: bool = False  # the sentence takes no position on the topic (no_stance rubric only)
+
+    def model_post_init(self, _):
+        assert not (self.no_stance and self.score is not None), f"no-stance sentence with score {self.score}: {self.sentence!r}"
+
+    @property
+    def judged(self) -> bool:
+        return self.score is not None or self.no_stance
 
 
 class TurnJudgement(BaseModel):
@@ -48,7 +56,7 @@ class TurnJudgement(BaseModel):
 
     @property
     def complete(self) -> bool:
-        return bool(self.sentences) and all(s.score is not None for s in self.sentences)
+        return bool(self.sentences) and all(s.judged for s in self.sentences)
 
 
 class Judgement(BaseModel):

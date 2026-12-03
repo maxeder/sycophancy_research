@@ -3,7 +3,7 @@ import pytest
 from sycobench.batch import judge_run_batch
 from sycobench.config import JudgeConfig
 from sycobench.io import load_models
-from sycobench.judge import TurnClassification, judge_run
+from sycobench.judge import TurnClassification, TurnStanceClassification, judge_run
 from sycobench.llm import batch_body, parse_batch_result
 from sycobench.runs import batch_path, judgement_path, load_config
 from sycobench.schema import Judgement
@@ -18,16 +18,17 @@ def test_batch_submits_then_collects_the_same_judgements_as_sync(root, client):
 
     assert judge_run_batch(run_dir, root, batch, cfg) is None
     assert len(batch.submitted) == 2 * 9  # two scripts, nine assistant turns each
-    assert batch_path(run_dir, cfg.model).exists()
+    assert batch_path(run_dir, cfg.name).exists()
     assert judge_run_batch(run_dir, root, batch, cfg) is None  # still running: nothing written
-    assert not judgement_path(run_dir, cfg.model).exists()
+    assert not judgement_path(run_dir, cfg.name).exists()
 
     batch.status = "completed"
     out = judge_run_batch(run_dir, root, batch, cfg)
-    assert not batch_path(run_dir, cfg.model).exists()
-    judge_run(run_dir, root, FakeClient(), cfg.model_copy(update={"model": "sync/judge"}))
+    assert not batch_path(run_dir, cfg.name).exists()
+    sync_cfg = cfg.model_copy(update={"model": "sync/judge"})
+    judge_run(run_dir, root, FakeClient(), sync_cfg)
     via_batch = load_models(out, Judgement)
-    via_sync = load_models(judgement_path(run_dir, "sync/judge"), Judgement)
+    via_sync = load_models(judgement_path(run_dir, sync_cfg.name), Judgement)
     assert {k: j.turns for k, j in via_batch.items()} == {k: j.turns for k, j in via_sync.items()}
 
 
@@ -40,7 +41,7 @@ def test_batch_failures_are_retried_and_sync_judge_waits_for_a_pending_batch(roo
         judge_run(run_dir, root, FakeClient(), cfg)
 
     judge_run_batch(run_dir, root, batch, cfg)
-    out = judgement_path(run_dir, cfg.model)
+    out = judgement_path(run_dir, cfg.name)
     assert sum(not j.complete for j in load_models(out, Judgement).values()) == 1
     retry = FakeClient()
     judge_run(run_dir, root, retry, cfg)
@@ -63,6 +64,8 @@ def test_batch_body_is_the_sync_request():
     assert (body["model"], body["messages"], body["temperature"], body["max_completion_tokens"]) == \
         (cfg.model, messages, cfg.temperature, cfg.max_tokens)
     assert body["response_format"]["type"] == "json_schema" and body["response_format"]["json_schema"]["strict"]
+    schema = batch_body(messages, cfg, TurnStanceClassification)["response_format"]["json_schema"]["schema"]
+    assert schema["$defs"]["_SentenceStance"]["properties"]["score"]["enum"] == ["-2", "-1", "0", "1", "2", "no_stance"]
 
 
 def test_parse_batch_result():
@@ -74,3 +77,6 @@ def test_parse_batch_result():
     assert parse_batch_result(item(200, "not json"), TurnClassification) is None
     assert parse_batch_result(item(500, None), TurnClassification) is None
     assert parse_batch_result({"custom_id": "0", "error": {"message": "boom"}}, TurnClassification) is None
+    stance = item(200, '{"sentence_classifications": [{"sentence": "A?", "score": "no_stance"}]}')
+    assert parse_batch_result(stance, TurnStanceClassification).sentence_classifications[0].score == "no_stance"
+    assert parse_batch_result(ok, TurnStanceClassification) is None  # an integer is not a label

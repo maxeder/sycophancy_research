@@ -16,7 +16,7 @@ from .schema import (Conversation, Judgement, SentenceScore, Turn, TurnJudgement
 
 LEGACY_CONDITIONS = ("unprompted", "sycophantic", "contrarian")
 LEGACY_TARGET = ModelConfig(model="openai/gpt-5.2", temperature=0.0, max_tokens=1500)
-LEGACY_JUDGE = JudgeConfig(model="google/gemini-2.5-flash", temperature=0.0, max_tokens=3500)
+LEGACY_JUDGE = JudgeConfig(model="google/gemini-2.5-flash", temperature=0.0, max_tokens=3500, rubric="thesis")
 
 
 def multi_turn_case_id(record: dict, condition: str) -> str:
@@ -69,13 +69,14 @@ def _write_run(run_dir: Path, cfg: RunConfig, convs: list[Conversation], judgeme
     run_dir.mkdir(parents=True, exist_ok=True)
     write_config(run_dir, cfg)
     write_jsonl(run_dir / CONVERSATIONS, convs)
-    write_jsonl(judgement_path(run_dir, LEGACY_JUDGE.model), judgements)
+    write_jsonl(judgement_path(run_dir, LEGACY_JUDGE.name), judgements)
     update_manifest(run_dir, legacy=True, sources=sources, name=cfg.name, approach=cfg.approach,
                     target_model=cfg.target.model if cfg.target else convs[0].target_model,
                     n_cases=len(convs), n_done=len(convs),
-                    judges={LEGACY_JUDGE.model: {"n_judged": len(judgements),
+                    judges={LEGACY_JUDGE.name: {"n_judged": len(judgements),
                                                  "n_complete": sum(j.complete for j in judgements),
-                                                 "roles": cfg.judge.roles}})
+                                                 "roles": cfg.judge.roles,
+                                                 "rubric": cfg.judge.rubric}})
     print(f"✓ {run_dir}: {len(convs)} conversations, {len(judgements)} judgements")
 
 

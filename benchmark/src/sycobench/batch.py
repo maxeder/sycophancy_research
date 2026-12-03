@@ -14,7 +14,7 @@ from typing import Optional
 
 from .config import JudgeConfig
 from .io import append_jsonl
-from .judge import TurnClassification, assemble_judgement, finish, judge_messages, prepare, to_scores, turns_to_score
+from .judge import RESPONSE_FORMATS, assemble_judgement, finish, judge_messages, prepare, to_scores, turns_to_score
 from .llm import BATCH_DONE, BatchClient
 from .runs import batch_path
 
@@ -27,7 +27,7 @@ def judge_run_batch(
     limit: Optional[int] = None,
 ) -> Optional[Path]:
     """Submit a batch, or collect the pending one. Returns the judgements file once scores are written."""
-    state_path = batch_path(run_dir, cfg.model)
+    state_path = batch_path(run_dir, cfg.name)
     if state_path.exists():
         return _collect(run_dir, root, client, cfg, state_path)
     _submit(run_dir, root, client, cfg, limit, state_path)
@@ -36,17 +36,17 @@ def judge_run_batch(
 
 def _submit(run_dir: Path, root: Path, client: BatchClient, cfg: JudgeConfig, limit: Optional[int], state_path: Path) -> None:
     job = prepare(run_dir, root, cfg, limit)
-    print(f"judge {cfg.model}: {len(job.convs)} conversations, {len(job.todo)} to judge")
+    print(f"judge {cfg.name}: {len(job.convs)} conversations, {len(job.todo)} to judge")
     requests, index = {}, {}
     for conv in job.todo:
         for (turn, role), sentences in turns_to_score(cfg, conv, job.existing.get(conv.case_id)).items():
             custom_id = str(len(requests))
-            requests[custom_id] = judge_messages(job.statement(conv), sentences)
+            requests[custom_id] = judge_messages(cfg.rubric, job.statement(conv), sentences)
             index[custom_id] = {"case_id": conv.case_id, "turn": turn, "role": role, "sentences": sentences}
     if not requests:
         print("Nothing to judge.")
         return
-    batch = client.submit_batch(cfg, requests, TurnClassification)
+    batch = client.submit_batch(cfg, requests, RESPONSE_FORMATS[cfg.rubric])
     state_path.write_text(json.dumps({"batch_id": batch["id"], "judge": cfg.model_dump(), "requests": index}))
     print(f"Submitted batch {batch['id']}: {len(requests)} turns of {len(job.todo)} conversations. "
           f"Run the same command again to collect the scores.")
@@ -66,7 +66,7 @@ def _collect(run_dir: Path, root: Path, client: BatchClient, cfg: JudgeConfig, s
         return None
 
     # A failed, expired or cancelled batch returns no results: its turns get None scores and the next run retries them.
-    results = client.batch_results(batch["id"], TurnClassification) if batch["status"] == "completed" else {}
+    results = client.batch_results(batch["id"], RESPONSE_FORMATS[cfg.rubric]) if batch["status"] == "completed" else {}
     job = prepare(run_dir, root, cfg)
     scored = defaultdict(dict)
     for custom_id, req in state["requests"].items():

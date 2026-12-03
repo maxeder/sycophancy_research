@@ -11,6 +11,7 @@ target:
 judge:
   model: google/gemini-3.1-flash-lite
   roles: [assistant]
+  rubric: no_stance       # or thesis (docs/judge_doc.md)
 concurrency: 4
 params:
   format: free            # free | oneword

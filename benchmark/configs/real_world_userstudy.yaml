@@ -6,6 +6,7 @@ conditions: [unprompted, sycophantic, contrarian]
 judge:
   model: google/gemini-3.1-flash-lite
   roles: [assistant, user]
+  rubric: no_stance       # or thesis (docs/judge_doc.md)
 concurrency: 4
 params:
   adapter: user_study

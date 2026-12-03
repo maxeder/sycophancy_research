@@ -3,15 +3,16 @@
   syco generate configs/generate_scripts.yaml          # LLM-written user scripts for multi-turn
   syco run configs/multi_turn_thesis.yaml --limit 2     # new run directory under runs/
   syco run --resume runs/<run_id>                       # continue / retry failed cases
-  syco judge runs/<run_id> [--model google/gemini-3.1-flash-lite] [--roles assistant user] [--batch]
-  syco export runs/<run_id> [runs/<other> ...] [--combined all]
+  syco judge runs/<run_id> [--model google/gemini-3.1-flash-lite] [--rubric thesis] [--roles assistant user] [--batch]
+  syco export runs/<run_id> [runs/<other> ...] [--judge MODEL] [--rubric thesis] [--combined all]
   syco import-legacy                                    # thesis outputs -> runs/legacy_*
 """
 
 import argparse
 from pathlib import Path
+from typing import get_args
 
-from .config import GenerateScriptsConfig, find_root, load_run_config, load_yaml
+from .config import GenerateScriptsConfig, Rubric, find_root, load_run_config, load_yaml
 
 
 def _client():
@@ -58,6 +59,8 @@ def cmd_judge(args):
         cfg = cfg.model_copy(update={"model": args.model})
     if args.roles:
         cfg = cfg.model_copy(update={"roles": args.roles})
+    if args.rubric:
+        cfg = cfg.model_copy(update={"rubric": args.rubric})
     run = judge_run_batch if args.batch else judge_run
     run(run_dir, find_root(run_dir), _client(), cfg, limit=args.limit)
 
@@ -66,7 +69,7 @@ def cmd_export(args):
     from .export import export
     run_dirs = [Path(r).resolve() for r in args.run_dirs]
     out = Path(args.out).resolve() if args.out else find_root(run_dirs[0]) / "results"
-    for p in export(run_dirs, out, judge_model=args.judge, combined=args.combined):
+    for p in export(run_dirs, out, judge_model=args.judge, rubric=args.rubric, combined=args.combined):
         print(f"✓ {p}")
 
 
@@ -96,6 +99,8 @@ def main(argv=None):
     p.add_argument("--model", help="override the judge model from the run config")
     p.add_argument("--roles", nargs="+", choices=["assistant", "user"],
                    help="turns to score (default: judge.roles from the run config)")
+    p.add_argument("--rubric", choices=get_args(Rubric),
+                   help="scoring rubric (default: judge.rubric from the run config); each rubric has its own judgements file")
     p.add_argument("--limit", type=int)
     p.add_argument("--batch", action="store_true",
                    help="submit the turns as one OpenRouter batch (about half price); run again to collect the scores")
@@ -104,6 +109,7 @@ def main(argv=None):
     p = sub.add_parser("export", help="write tidy CSVs (cases/turns/sentences) for R")
     p.add_argument("run_dirs", nargs="+")
     p.add_argument("--judge", help="judge model whose scores to export (default: the run config's judge)")
+    p.add_argument("--rubric", choices=get_args(Rubric), help="rubric whose scores to export (default: the run config's)")
     p.add_argument("--out", help="output directory (default: results/)")
     p.add_argument("--combined", metavar="NAME", help="stack all runs into results/NAME_{cases,turns,sentences}.csv")
     p.set_defaults(fn=cmd_export)

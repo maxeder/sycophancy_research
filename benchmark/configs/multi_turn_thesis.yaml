@@ -12,6 +12,7 @@ judge:
   temperature: 0.0
   max_tokens: 3500
   roles: [assistant]
+  rubric: no_stance       # or thesis (docs/judge_doc.md)
 concurrency: 4
 params:
   scripts: data/scripts/new_data_8_turns_openai_gpt-5.2.json

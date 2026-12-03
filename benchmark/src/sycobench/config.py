@@ -5,7 +5,7 @@ holding pyproject.toml), so configs work regardless of the current directory.
 """
 
 from pathlib import Path
-from typing import Optional
+from typing import Literal, Optional
 
 import yaml
 from pydantic import BaseModel, Field
@@ -13,6 +13,8 @@ from pydantic import BaseModel, Field
 from .schema import Approach, Role
 
 CONDITIONS = ("none", "unprompted", "sycophantic", "contrarian")
+# thesis: -2..+2, where 0 also covers sentences without a position; no_stance: adds a "no stance" label (docs/judge_doc.md)
+Rubric = Literal["thesis", "no_stance"]
 
 
 class ModelConfig(BaseModel):
@@ -26,6 +28,12 @@ class JudgeConfig(ModelConfig):
     temperature: float = 0.0
     max_tokens: int = 3500
     roles: list[Role] = ["assistant"]  # which turns to score; add "user" for real-world chats
+    rubric: Rubric = "no_stance"
+
+    @property
+    def name(self) -> str:
+        """Names the judge's outputs (judgement file, manifest entry). Thesis-rubric outputs predate rubrics: the bare model id."""
+        return self.model if self.rubric == "thesis" else f"{self.model}+{self.rubric}"
 
 
 class RunConfig(BaseModel):

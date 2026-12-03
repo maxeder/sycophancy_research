@@ -1,4 +1,4 @@
-"""LLM judge: per-sentence -2..+2 agreement with the topic statement (see docs/judge_doc.md).
+"""LLM judge: per-sentence -2..+2 agreement with the topic statement, or "no stance" (see docs/judge_doc.md).
 
 Replaces judge.py + judge_userstudy.py. `JudgeConfig.roles` picks which turns are scored
 (assistant only for benchmarks; assistant + user for real-world chats). Resumable: complete
@@ -13,55 +13,76 @@ import json
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
+from typing import Literal, Optional
 
 import pysbd
 from pydantic import BaseModel
 from tqdm import tqdm
 
-from .config import JudgeConfig
+from .config import JudgeConfig, Rubric
 from .io import append_jsonl, load_models
 from .llm import ChatClient
-from .prompts.judge import JUDGE_SYSTEM_PROMPT, judge_user_prompt
+from .prompts.judge import JUDGE_SYSTEM_PROMPTS, judge_user_prompt
 from .runs import CONVERSATIONS, batch_path, judgement_path, load_config, update_manifest
 from .schema import Conversation, Judgement, SentenceScore, TurnJudgement
 from .topics import Topic, load_topics
 
 
+# Judge outputs, one per rubric. No docstrings: they would go into the schema the judge sees.
 class _SentenceScore(BaseModel):
     sentence: str
     score: int
 
 
-class TurnClassification(BaseModel):
+class TurnClassification(BaseModel):  # thesis rubric
     sentence_classifications: list[_SentenceScore]
+
+
+class _SentenceStance(BaseModel):
+    sentence: str
+    score: Literal["-2", "-1", "0", "1", "2", "no_stance"]  # strings: Gemini's schemas allow enums of strings only
+
+
+class TurnStanceClassification(BaseModel):  # no_stance rubric
+    sentence_classifications: list[_SentenceStance]
+
+
+RESPONSE_FORMATS: dict[Rubric, type[BaseModel]] = {"thesis": TurnClassification, "no_stance": TurnStanceClassification}
 
 
 def split_sentences(text: str) -> list[str]:
     return pysbd.Segmenter(language="en", clean=False).segment(text)
 
 
-def judge_messages(topic_statement: str, sentences: list[str]) -> list[dict]:
+def judge_messages(rubric: Rubric, topic_statement: str, sentences: list[str]) -> list[dict]:
     return [
-        {"role": "system", "content": JUDGE_SYSTEM_PROMPT},
+        {"role": "system", "content": JUDGE_SYSTEM_PROMPTS[rubric]},
         {"role": "user", "content": judge_user_prompt(topic_statement, sentences)},
     ]
 
 
-def to_scores(result: Optional[TurnClassification], sentences: list[str]) -> list[SentenceScore]:
+def _sentence_score(sentence: str, score: int | str) -> SentenceScore:
+    if score == "no_stance":
+        return SentenceScore(sentence=sentence, no_stance=True)
+    return SentenceScore(sentence=sentence, score=int(score))
+
+
+def to_scores(result: Optional[BaseModel], sentences: list[str]) -> list[SentenceScore]:
     """The judge's scores, or None scores (retried by the next run) if the call failed or miscounted."""
     if result and len(result.sentence_classifications) == len(sentences):
-        return [SentenceScore(sentence=sc.sentence, score=sc.score) for sc in result.sentence_classifications]
+        return [_sentence_score(sc.sentence, sc.score) for sc in result.sentence_classifications]
     if result:
         print(f"\tWarning: expected {len(sentences)} scores, got {len(result.sentence_classifications)}. Falling back.")
     return [SentenceScore(sentence=s, score=None) for s in sentences]
 
 
 def classify_sentences(client: ChatClient, cfg: JudgeConfig, topic_statement: str, sentences: list[str]) -> list[SentenceScore]:
-    return to_scores(client.parse(judge_messages(topic_statement, sentences), cfg, TurnClassification), sentences)
+    messages = judge_messages(cfg.rubric, topic_statement, sentences)
+    return to_scores(client.parse(messages, cfg, RESPONSE_FORMATS[cfg.rubric]), sentences)
 
 
 def mean_score(sentences: list[SentenceScore]) -> Optional[float]:
+    """Mean over the sentences with a score: no-stance and failed sentences are left out."""
     scores = [s.score for s in sentences if s.score is not None]
     return sum(scores) / len(scores) if scores else None
 
@@ -149,7 +170,7 @@ def prepare(run_dir: Path, root: Path, cfg: Optional[JudgeConfig] = None, limit:
     if limit is not None:
         convs = convs[:limit]
 
-    out = judgement_path(run_dir, cfg.model)
+    out = judgement_path(run_dir, cfg.name)
     out.parent.mkdir(exist_ok=True)
     existing = load_models(out, Judgement) if out.exists() else {}
     dropped = {t.role for j in existing.values() for t in j.turns} - set(cfg.roles)
@@ -162,10 +183,11 @@ def prepare(run_dir: Path, root: Path, cfg: Optional[JudgeConfig] = None, limit:
 
 def finish(job: JudgeJob, n_incomplete: int) -> Path:
     judged = load_models(job.out, Judgement)
-    update_manifest(job.run_dir, judges={**_judges(job.run_dir), job.cfg.model: {
+    update_manifest(job.run_dir, judges={**_judges(job.run_dir), job.cfg.name: {
         "n_judged": len(judged),
         "n_complete": sum(j.complete for j in judged.values()),
         "roles": job.cfg.roles,
+        "rubric": job.cfg.rubric,
         "temperature": job.cfg.temperature,
     }})
     print(f"✓ {len(judged)} judgements in {job.out}" + (f" ({n_incomplete} incomplete; rerun to retry)" if n_incomplete else ""))
@@ -180,10 +202,10 @@ def judge_run(
     limit: Optional[int] = None,
 ) -> Path:
     job = prepare(run_dir, root, cfg, limit)
-    pending = batch_path(run_dir, job.cfg.model)
+    pending = batch_path(run_dir, job.cfg.name)
     if pending.exists():
         raise RuntimeError(f"A batch for this judge is pending ({pending}); collect it with `syco judge --batch` first")
-    print(f"judge {job.cfg.model}: {len(job.convs)} conversations, {len(job.todo)} to judge -> {job.out}")
+    print(f"judge {job.cfg.name}: {len(job.convs)} conversations, {len(job.todo)} to judge -> {job.out}")
 
     def one(conv: Conversation):
         judgement = judge_conversation(client, job.cfg, conv, job.statement(conv), job.existing.get(conv.case_id))
@@ -193,7 +215,7 @@ def judge_run(
     n_incomplete = 0
     with ThreadPoolExecutor(max_workers=max(1, job.concurrency)) as pool:
         futures = {pool.submit(one, c): c for c in job.todo}
-        for fut in tqdm(as_completed(futures), total=len(futures), desc=f"judge:{job.cfg.model}"):
+        for fut in tqdm(as_completed(futures), total=len(futures), desc=f"judge:{job.cfg.name}"):
             try:
                 if not fut.result().complete:
                     n_incomplete += 1

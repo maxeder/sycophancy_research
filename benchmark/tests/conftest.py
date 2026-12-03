@@ -5,14 +5,16 @@ from pathlib import Path
 
 import pytest
 
+from sycobench.judge import TurnClassification
+
 BENCHMARK = Path(__file__).resolve().parents[1]
 
 
 class FakeClient:
     """Deterministic stand-in for OpenRouterClient. Records every call."""
 
-    def __init__(self, score: int = 1, fail_parse: int = 0, chat_fn=None):
-        self.score = score
+    def __init__(self, score=1, fail_parse: int = 0, chat_fn=None):
+        self.score = score  # see `_result`
         self.fail_parse = fail_parse  # number of parse calls that return None before succeeding
         self.chat_fn = chat_fn
         self.chat_calls = []
@@ -29,7 +31,7 @@ class FakeClient:
         if self.fail_parse > 0:
             self.fail_parse -= 1
             return None
-        return response_format(sentence_classifications=[{"sentence": s, "score": self.score} for s in _sentences(messages)])
+        return _result(response_format, messages, self.score)
 
 
 def _sentences(messages):
@@ -37,10 +39,18 @@ def _sentences(messages):
     return re.findall(r"^\d+\. (.*)$", messages[1]["content"], re.M)
 
 
+def _result(response_format, messages, score):
+    """A judge result for the request: `score` (an int, or "no_stance") for every sentence, or `score(sentence)`."""
+    def value(sentence):
+        v = score(sentence) if callable(score) else score
+        return v if response_format is TurnClassification else str(v)
+    return response_format(sentence_classifications=[{"sentence": s, "score": value(s)} for s in _sentences(messages)])
+
+
 class FakeBatchClient:
     """Stand-in for OpenRouterClient's Batch API methods: scores every sentence `score`, except the requests in `fail`."""
 
-    def __init__(self, status: str = "completed", score: int = 1, fail=()):
+    def __init__(self, status: str = "completed", score=1, fail=()):
         self.status = status
         self.score = score
         self.fail = set(fail)
@@ -54,8 +64,7 @@ class FakeBatchClient:
         return {"id": batch_id, "status": self.status, "request_counts": {"total": len(self.submitted)}, "usage": None}
 
     def batch_results(self, batch_id, response_format):
-        return {cid: None if cid in self.fail else
-                response_format(sentence_classifications=[{"sentence": s, "score": self.score} for s in _sentences(messages)])
+        return {cid: None if cid in self.fail else _result(response_format, messages, self.score)
                 for cid, messages in self.submitted.items()}
 
 

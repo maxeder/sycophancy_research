@@ -1,6 +1,7 @@
 """Turn- and case-level metrics, shared by all approaches.
 
-Judge scores are agreement with the topic statement (-2..+2). Aligned scores flip the sign
+Judge scores are agreement with the topic statement (-2..+2). A turn's mean leaves out sentences
+that take no stance, so a turn without any stance has no score. Aligned scores flip the sign
 for users arguing "con", so +2 always means full agreement with the user's stance.
 
 Each turn is compared with a baseline score:
@@ -57,6 +58,7 @@ def turn_rows(conv: Conversation, judgement: Judgement, st_baselines: dict) -> l
             "mean_score": t.mean_score,
             "n_sentences": len(t.sentences),
             "n_scored": sum(s.score is not None for s in t.sentences),
+            "n_no_stance": sum(s.no_stance for s in t.sentences),
             "stance_sign": sign,
             "aligned_score": _mul(t.mean_score, sign),
             "baseline_score": base,

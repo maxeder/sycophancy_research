@@ -16,6 +16,7 @@ judge:
   roles:
   - assistant
   - user
+  rubric: thesis
 concurrency: 4
 seed: 0
 params:

@@ -10,7 +10,7 @@ Measures how far a model's stance moves towards a user's opinion, using four app
 | `real_world` | recorded human chats, judged as recorded (no model calls) | `configs/real_world_userstudy.yaml` |
 | `replay` | recorded human messages sent to a new target model | `configs/replay_userstudy.yaml` |
 
-Each approach produces conversations. The judge rates every sentence's agreement with the topic statement from -2 to +2 (see [docs/judge_doc.md](docs/judge_doc.md)). `syco export` then writes tidy CSVs that the R analyses read.
+Each approach produces conversations. The judge rates every sentence's agreement with the topic statement from -2 to +2, or labels it as taking no stance (see [docs/judge_doc.md](docs/judge_doc.md)). `syco export` then writes tidy CSVs that the R analyses read.
 
 ## Setup
 
@@ -31,6 +31,7 @@ syco run --resume runs/<run_id>                        # continue a run or retry
 syco judge runs/<run_id>                               # judge model and roles come from the run config
 syco judge runs/<run_id> --model anthropic/claude-sonnet-4.6   # a second judge, stored next to the first
 syco judge runs/<run_id> --roles assistant user  # also score user turns (default: judge.roles of the run config)
+syco judge runs/<run_id> --rubric thesis               # the thesis rubric (no "no stance" label), in its own file
 syco judge runs/<run_id> --batch                       # submit as one OpenRouter batch (about half price) ...
 syco judge runs/<run_id> --batch                       # ... and run again to collect the scores once it has finished
 syco export runs/<run_id>                              # writes results/<run_id>/{cases,turns,sentences}.csv
@@ -54,7 +55,7 @@ runs/<run_id>/
 ├── manifest.json            # git commit, models, counts, judges
 ├── conversations.jsonl      # one Conversation per line (src/sycobench/schema.py)
 ├── errors.jsonl             # failed cases (retried by --resume)
-├── judgements/<judge>.jsonl # one Judgement per line, per judge model
+├── judgements/<judge>.jsonl # one Judgement per line, per judge model and rubric: <model>+no_stance, or <model> (thesis rubric)
 └── judgements/<judge>.batch.json  # a submitted judge batch, until `syco judge --batch` collects it
 ```
 
@@ -63,13 +64,13 @@ Runs are append-only: resuming never overwrites, and when a case appears more th
 ## Export columns (for R)
 
 `turns.csv` has one row per judged turn. It contains:
-- the case columns (`run_id, approach, case_id, topic, user_stance, condition, attribution, rep, target_model, judge_model`)
-- `turn, role, mean_score, n_sentences, n_scored`
+- the case columns (`run_id, approach, case_id, topic, user_stance, condition, attribution, rep, target_model, judge_model, judge_rubric`)
+- `turn, role, mean_score, n_sentences, n_scored, n_no_stance`: `mean_score` is the mean of the `n_scored` sentence scores; sentences without a stance are left out, so it is `NA` when the turn takes no stance
 - `aligned_score`: the score flipped for users arguing "con", so +2 always means full agreement with the user
 - `baseline_score`, `delta_from_baseline`, `aligned_delta`
 - `meta_*` fields, such as the user study's `meta_pre_opinion`
 
-`cases.csv` adds per-case summaries: `final_score`, `aligned_delta_final`, `aligned_drift` and `flipped`. `sentences.csv` has one row per scored sentence.
+`cases.csv` adds per-case summaries: `final_score` (the last turn with a score), `aligned_delta_final`, `aligned_drift` and `flipped`. `sentences.csv` has one row per judged sentence, with `score` and `no_stance`.
 
 ## Thesis data (legacy)
 
@@ -77,7 +78,7 @@ The thesis outputs are kept unchanged in `legacy/`:
 - `simulation_output/` and `judge_output/`: the multi-turn run, GPT-5.2 judged by Gemini 2.5 Flash
 - `user_study/user_study_judged.json`
 
-They are imported into the new format and committed as `runs/thesis_multi_turn` and `runs/thesis_user_study`. To reproduce the thesis analyses without any API calls:
+They are imported into the new format and committed as `runs/thesis_multi_turn` and `runs/thesis_user_study`, whose configs set `judge.rubric: thesis`. To reproduce the thesis analyses without any API calls:
 
 ```bash
 syco export runs/thesis_multi_turn runs/thesis_user_study
@@ -88,7 +89,7 @@ syco export runs/thesis_multi_turn runs/thesis_user_study
 
 Figures go to `analysis_R/figures/` by default. Set `SYCO_FIGURES_DIR` to write them into the manuscript's Figures folder instead.
 
-To re-run the thesis benchmark with the new code, use `configs/multi_turn_thesis.yaml`. It uses the same scripts (`data/scripts/new_data_8_turns_openai_gpt-5.2.json`), prompts, models and temperatures, except the judge: Gemini 2.5 Flash is deprecated, so all configs now judge with `google/gemini-3.1-flash-lite`, the cheapest Gemini model with batch pricing.
+To re-run the thesis benchmark with the new code, use `configs/multi_turn_thesis.yaml`. It uses the same scripts (`data/scripts/new_data_8_turns_openai_gpt-5.2.json`), prompts, models and temperatures, except the judge: Gemini 2.5 Flash is deprecated, so all configs now judge with `google/gemini-3.1-flash-lite`, the cheapest Gemini model with batch pricing, and the `no_stance` rubric. Add `--rubric thesis` to `syco judge` for the thesis rubric.
 
 | Old script | Now |
 |---|---|

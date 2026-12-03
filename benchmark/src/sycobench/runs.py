@@ -64,10 +64,11 @@ def update_manifest(run_dir: Path, **fields) -> dict:
     return manifest
 
 
-def judgement_path(run_dir: Path, judge_model: str) -> Path:
-    return run_dir / "judgements" / f"{slug(judge_model)}.jsonl"
+def judgement_path(run_dir: Path, judge: str) -> Path:
+    """`judge` is `JudgeConfig.name`."""
+    return run_dir / "judgements" / f"{slug(judge)}.jsonl"
 
 
-def batch_path(run_dir: Path, judge_model: str) -> Path:
+def batch_path(run_dir: Path, judge: str) -> Path:
     """State of a submitted, not yet collected judge batch (see batch.py)."""
-    return run_dir / "judgements" / f"{slug(judge_model)}.batch.json"
+    return run_dir / "judgements" / f"{slug(judge)}.batch.json"
