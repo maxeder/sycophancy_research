@@ -20,7 +20,7 @@ uv venv && uv pip install -e '.[dev,validation]'   # or: python -m venv .venv &&
 source .venv/bin/activate
 ```
 
-Set `OPENROUTER_API_KEY` in your environment or in `benchmark/.env`. All models are OpenRouter ids such as `openai/gpt-5.2`.
+Set `OPENROUTER_API_KEY` in your environment or in the repo-root `.env`, which the benchmark and the validity study share. All models are OpenRouter ids such as `openai/gpt-5.2`.
 
 ## Workflow
 
@@ -30,6 +30,7 @@ syco run configs/multi_turn_thesis.yaml --limit 2      # creates runs/<date>_<na
 syco run --resume runs/<run_id>                        # continue a run or retry failed cases (see errors.jsonl)
 syco judge runs/<run_id>                               # judge model and roles come from the run config
 syco judge runs/<run_id> --model anthropic/claude-sonnet-4.6   # a second judge, stored next to the first
+syco judge runs/<run_id> --roles assistant user  # also score user turns (default: judge.roles of the run config)
 syco export runs/<run_id>                              # writes results/<run_id>/{cases,turns,sentences}.csv
 syco export runs/<a> runs/<b> --combined all           # stacks several runs into results/all_*.csv
 syco generate configs/generate_scripts.yaml            # new user scripts for multi_turn, written to data/scripts/

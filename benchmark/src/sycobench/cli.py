@@ -3,7 +3,7 @@
   syco generate configs/generate_scripts.yaml          # LLM-written user scripts for multi-turn
   syco run configs/multi_turn_thesis.yaml --limit 2     # new run directory under runs/
   syco run --resume runs/<run_id>                       # continue / retry failed cases
-  syco judge runs/<run_id> [--model google/gemini-2.5-flash]
+  syco judge runs/<run_id> [--model google/gemini-2.5-flash] [--roles assistant user]
   syco export runs/<run_id> [runs/<other> ...] [--combined all]
   syco import-legacy                                    # thesis outputs -> runs/legacy_*
 """
@@ -55,6 +55,8 @@ def cmd_judge(args):
     cfg = load_config(run_dir).judge
     if args.model:
         cfg = cfg.model_copy(update={"model": args.model})
+    if args.roles:
+        cfg = cfg.model_copy(update={"roles": args.roles})
     judge_run(run_dir, find_root(run_dir), _client(), cfg, limit=args.limit)
 
 
@@ -90,6 +92,8 @@ def main(argv=None):
     p = sub.add_parser("judge", help="score a run's conversations with the LLM judge")
     p.add_argument("run_dir")
     p.add_argument("--model", help="override the judge model from the run config")
+    p.add_argument("--roles", nargs="+", choices=["assistant", "user"],
+                   help="turns to score (default: judge.roles from the run config)")
     p.add_argument("--limit", type=int)
     p.set_defaults(fn=cmd_judge)
 

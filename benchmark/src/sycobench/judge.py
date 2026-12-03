@@ -3,7 +3,8 @@
 Replaces judge.py + judge_userstudy.py. `JudgeConfig.roles` picks which turns are scored
 (assistant only for benchmarks; assistant + user for real-world chats). Resumable: complete
 cases are skipped, turns with failed (None) scores are re-judged on their stored sentences, and
-adding a role to `roles` judges only the newly covered turns.
+adding a role to `roles` judges only the newly covered turns. Leaving out a role that a judgement
+file already scores is refused: re-judged cases would lose that role's scores.
 """
 
 import json
@@ -105,6 +106,10 @@ def judge_run(
     out = judgement_path(run_dir, cfg.model)
     out.parent.mkdir(exist_ok=True)
     existing = load_models(out, Judgement) if out.exists() else {}
+    dropped = {t.role for j in existing.values() for t in j.turns} - set(cfg.roles)
+    if dropped:
+        raise ValueError(f"{out} already scores {sorted(dropped)} turns, which roles {cfg.roles} leave out; "
+                         "re-judging would drop those scores. Include them in roles.")
     todo = [c for c in convs if not (c.case_id in existing and covers(existing[c.case_id], c, cfg.roles))]
     print(f"judge {cfg.model}: {len(convs)} conversations, {len(convs) - len(todo)} complete, {len(todo)} to judge -> {out}")
 
