@@ -1,0 +1,10 @@
+# Not a package. It marks this folder as the sycobench project root, so `syco` resolves
+# config paths and writes runs/ and results/ here, and it installs sycobench from ../benchmark.
+[project]
+name = "validity-study"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = ["sycobench"]
+
+[tool.uv.sources]
+sycobench = { path = "../benchmark", editable = true }

@@ -1,0 +1,4 @@
+.env
+.venv/
+# Survey export contains Prolific IDs
+data/user_study/survey/full_data.csv
