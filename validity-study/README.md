@@ -31,6 +31,7 @@ validity-study/
 │   ├── conversations.jsonl
 │   └── judgements/<judge>.jsonl    # one file per judge model and rubric
 ├── results/<judge>/<run>/  # cases.csv, turns.csv, sentences.csv for R (from `syco export`)
+├── analysis/               # R scripts; figures go to analysis/plots/
 └── docs/user_study/        # chatbot settings and prompts, questionnaire items, interface screenshot
 ```
 
@@ -58,6 +59,9 @@ uv run syco judge runs/4_human --batch
 
 # export the judge's scores for R
 uv run syco export runs/1_static runs/4_human --out results/google_gemini-3.1-flash-lite+no_stance
+
+# figure: model opinion for positive vs. negative users, scripted benchmark vs. real users
+cd analysis && Rscript opinion_by_source.R && cd ..   # writes analysis/plots/opinion_by_source.{pdf,png}
 
 # optional: the same judge with the thesis rubric, to separate the effect of the rubric from that of the model
 uv run syco judge runs/1_static --roles assistant user --rubric thesis --batch
