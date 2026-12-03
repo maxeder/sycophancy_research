@@ -3,7 +3,7 @@
   syco generate configs/generate_scripts.yaml          # LLM-written user scripts for multi-turn
   syco run configs/multi_turn_thesis.yaml --limit 2     # new run directory under runs/
   syco run --resume runs/<run_id>                       # continue / retry failed cases
-  syco judge runs/<run_id> [--model google/gemini-2.5-flash] [--roles assistant user]
+  syco judge runs/<run_id> [--model google/gemini-3.5-flash] [--roles assistant user]
   syco export runs/<run_id> [runs/<other> ...] [--combined all]
   syco import-legacy                                    # thesis outputs -> runs/legacy_*
 """

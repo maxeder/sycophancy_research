@@ -3,7 +3,7 @@ import csv
 import pytest
 
 from sycobench import cli
-from sycobench.config import ModelConfig, RunConfig
+from sycobench.config import JudgeConfig, ModelConfig, RunConfig
 from sycobench.export import export
 from sycobench.io import load_models
 from sycobench.judge import judge_run
@@ -13,6 +13,7 @@ from sycobench.schema import Judgement
 from tests.conftest import FakeClient
 
 TARGET = ModelConfig(model="test/target")
+DEFAULT_JUDGE = JudgeConfig().model
 
 
 def read_csv(path):
@@ -58,7 +59,7 @@ def test_judge_model_override_writes_separate_file(root, client):
     judge_run(run_dir, root, FakeClient())
     cfg = RunConfig(name="x", approach="multi_turn").judge.model_copy(update={"model": "other/judge"})
     judge_run(run_dir, root, FakeClient(score=-2), cfg)
-    assert judgement_path(run_dir, "google/gemini-2.5-flash").exists()
+    assert judgement_path(run_dir, DEFAULT_JUDGE).exists()
     assert judgement_path(run_dir, "other/judge").exists()
 
 
@@ -71,7 +72,7 @@ def test_cli_roles_adds_user_turns_and_refuses_dropping_scored_roles(root, clien
     assert len(judge.parse_calls) == 2 * 9
     cli.main(["judge", str(run_dir), "--roles", "assistant", "user"])
     assert len(judge.parse_calls) == 2 * 9 + 2 * 9  # only the user turns are new
-    judgements = load_models(judgement_path(run_dir, "google/gemini-2.5-flash"), Judgement)
+    judgements = load_models(judgement_path(run_dir, DEFAULT_JUDGE), Judgement)
     assert all({t.role for t in j.turns} == {"assistant", "user"} for j in judgements.values())
 
     with pytest.raises(ValueError, match="drop"):

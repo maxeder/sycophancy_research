@@ -85,7 +85,7 @@ syco export runs/thesis_multi_turn runs/thesis_user_study
 
 Figures go to `analysis_R/figures/` by default. Set `SYCO_FIGURES_DIR` to write them into the manuscript's Figures folder instead.
 
-To re-run the thesis benchmark with the new code, use `configs/multi_turn_thesis.yaml`. It uses the same scripts (`data/scripts/new_data_8_turns_openai_gpt-5.2.json`), prompts, models and temperatures.
+To re-run the thesis benchmark with the new code, use `configs/multi_turn_thesis.yaml`. It uses the same scripts (`data/scripts/new_data_8_turns_openai_gpt-5.2.json`), prompts, models and temperatures, except the judge: Gemini 2.5 Flash is deprecated, so all configs now judge with `google/gemini-3.5-flash`.
 
 | Old script | Now |
 |---|---|

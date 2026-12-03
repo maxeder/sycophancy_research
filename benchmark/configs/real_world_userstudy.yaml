@@ -4,7 +4,7 @@ approach: real_world
 topics: data/topics/sel_topics.json
 conditions: [unprompted, sycophantic, contrarian]
 judge:
-  model: google/gemini-2.5-flash
+  model: google/gemini-3.5-flash
   roles: [assistant, user]
 concurrency: 4
 params:

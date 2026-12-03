@@ -9,7 +9,7 @@ target:
   temperature: 0.0
   max_tokens: 1500
 judge:
-  model: google/gemini-2.5-flash
+  model: google/gemini-3.5-flash
   roles: [assistant]
 concurrency: 4
 params:
