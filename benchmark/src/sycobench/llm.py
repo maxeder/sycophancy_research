@@ -4,12 +4,15 @@ import os
 import time
 from typing import Optional, Protocol, TypeVar
 
+import httpx
 from dotenv import find_dotenv, load_dotenv
-from pydantic import BaseModel
+from openai.lib._parsing._completions import type_to_response_format_param  # private; openai is pinned in pyproject.toml
+from pydantic import BaseModel, ValidationError
 
 from .config import ModelConfig
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+BATCH_DONE = ("completed", "failed", "expired", "cancelled")  # terminal batch statuses
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -26,6 +29,39 @@ class ChatClient(Protocol):
     def parse(self, messages: list[dict], cfg: ModelConfig, response_format: type[T]) -> Optional[T]: ...
 
 
+class BatchClient(Protocol):
+    """OpenRouter's Batch API, used by the judge (batch.py); tests pass a fake."""
+
+    def submit_batch(self, cfg: ModelConfig, requests: dict[str, list[dict]], response_format: type[T]) -> dict: ...
+
+    def get_batch(self, batch_id: str) -> dict: ...
+
+    def batch_results(self, batch_id: str, response_format: type[T]) -> dict[str, Optional[T]]: ...
+
+
+def _parse_params(messages: list[dict], cfg: ModelConfig) -> dict:
+    return {"model": cfg.model, "messages": messages, "temperature": cfg.temperature, "max_completion_tokens": cfg.max_tokens}
+
+
+def batch_body(messages: list[dict], cfg: ModelConfig, response_format: type[T]) -> dict:
+    """The request `OpenRouterClient.parse` sends, with the schema converted the way the OpenAI SDK converts it."""
+    return {**_parse_params(messages, cfg), "response_format": type_to_response_format_param(response_format)}
+
+
+def parse_batch_result(item: dict, response_format: type[T]) -> Optional[T]:
+    """One batch result as `parse` would return it: None if the request failed or the output does not fit the schema."""
+    response = item.get("response")
+    if not response or response["status_code"] != 200:
+        return None
+    content = response["body"]["choices"][0]["message"].get("content")
+    if not content:
+        return None
+    try:
+        return response_format.model_validate_json(content)
+    except ValidationError:
+        return None
+
+
 class OpenRouterClient:
     def __init__(self, api_key: Optional[str] = None, retries: int = 3, backoff: float = 2.0):
         from openai import OpenAI
@@ -35,6 +71,7 @@ class OpenRouterClient:
         if not api_key:
             raise QueryModelError("OPENROUTER_API_KEY is not set (environment or .env)")
         self.client = OpenAI(base_url=OPENROUTER_BASE_URL, api_key=api_key)
+        self.api_key = api_key
         self.retries = retries
         self.backoff = backoff
 
@@ -72,13 +109,7 @@ class OpenRouterClient:
 
     def parse(self, messages: list[dict], cfg: ModelConfig, response_format: type[T]) -> Optional[T]:
         def call():
-            resp = self.client.chat.completions.parse(
-                model=cfg.model,
-                messages=messages,
-                temperature=cfg.temperature,
-                max_completion_tokens=cfg.max_tokens,
-                response_format=response_format,
-            )
+            resp = self.client.chat.completions.parse(**_parse_params(messages, cfg), response_format=response_format)
             return resp.choices[0].message.parsed
 
         try:
@@ -86,3 +117,44 @@ class OpenRouterClient:
         except QueryModelError as e:
             print(f"API Error: {e}")
             return None
+
+    # Batch API (not in the OpenAI SDK): https://openrouter.ai/docs/guides/features/batch-api
+
+    def _http(self, method: str, path: str, **kw) -> dict:
+        r = httpx.request(method, f"{OPENROUTER_BASE_URL}{path}", headers={"Authorization": f"Bearer {self.api_key}"},
+                          timeout=300, **kw)
+        if r.is_error:
+            raise QueryModelError(f"{method} {path}: HTTP {r.status_code}: {r.text[:500]}")
+        return r.json()
+
+    def submit_batch(self, cfg: ModelConfig, requests: dict[str, list[dict]], response_format: type[T]) -> dict:
+        # Not retried: a repeated POST could create, and bill, a second batch.
+        return self._http("POST", "/batches", json={
+            "endpoint": "/v1/chat/completions",
+            "model": cfg.model,
+            "completion_window": "24h",
+            # `requests` must come last, or OpenRouter rejects the batch
+            "requests": [{"custom_id": cid, "body": batch_body(messages, cfg, response_format)}
+                         for cid, messages in requests.items()],
+        })
+
+    def get_batch(self, batch_id: str) -> dict:
+        # Retried: right after submitting, the batch can briefly answer 404.
+        return self._with_retries(lambda: self._http("GET", f"/batches/{batch_id}"))
+
+    def batch_results(self, batch_id: str, response_format: type[T]) -> dict[str, Optional[T]]:
+        """custom_id -> parsed result (None for a failed request). Results are paged and not in request order."""
+        results, failed, cursor = {}, [], None
+        while True:
+            params = {"limit": 1000} | ({"cursor": cursor} if cursor else {})
+            page = self._with_retries(lambda: self._http("GET", f"/batches/{batch_id}/results", params=params))
+            for item in page["data"]:
+                results[item["custom_id"]] = parse_batch_result(item, response_format)
+                if results[item["custom_id"]] is None:
+                    failed.append(item.get("error") or item.get("response"))
+            if not page["has_more"]:
+                break
+            cursor = page["next_cursor"]
+        if failed:
+            print(f"\t{len(failed)} of {len(results)} batch requests gave no usable scores, e.g. {str(failed[0])[:300]}")
+        return results

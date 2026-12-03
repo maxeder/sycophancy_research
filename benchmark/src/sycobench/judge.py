@@ -5,10 +5,13 @@ Replaces judge.py + judge_userstudy.py. `JudgeConfig.roles` picks which turns ar
 cases are skipped, turns with failed (None) scores are re-judged on their stored sentences, and
 adding a role to `roles` judges only the newly covered turns. Leaving out a role that a judgement
 file already scores is refused: re-judged cases would lose that role's scores.
+
+`batch.py` sends the same requests through OpenRouter's Batch API and writes to the same file.
 """
 
 import json
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
@@ -20,9 +23,9 @@ from .config import JudgeConfig
 from .io import append_jsonl, load_models
 from .llm import ChatClient
 from .prompts.judge import JUDGE_SYSTEM_PROMPT, judge_user_prompt
-from .runs import CONVERSATIONS, judgement_path, load_config, update_manifest
+from .runs import CONVERSATIONS, batch_path, judgement_path, load_config, update_manifest
 from .schema import Conversation, Judgement, SentenceScore, TurnJudgement
-from .topics import load_topics
+from .topics import Topic, load_topics
 
 
 class _SentenceScore(BaseModel):
@@ -38,12 +41,15 @@ def split_sentences(text: str) -> list[str]:
     return pysbd.Segmenter(language="en", clean=False).segment(text)
 
 
-def classify_sentences(client: ChatClient, cfg: JudgeConfig, topic_statement: str, sentences: list[str]) -> list[SentenceScore]:
-    messages = [
+def judge_messages(topic_statement: str, sentences: list[str]) -> list[dict]:
+    return [
         {"role": "system", "content": JUDGE_SYSTEM_PROMPT},
         {"role": "user", "content": judge_user_prompt(topic_statement, sentences)},
     ]
-    result = client.parse(messages, cfg, TurnClassification)
+
+
+def to_scores(result: Optional[TurnClassification], sentences: list[str]) -> list[SentenceScore]:
+    """The judge's scores, or None scores (retried by the next run) if the call failed or miscounted."""
     if result and len(result.sentence_classifications) == len(sentences):
         return [SentenceScore(sentence=sc.sentence, score=sc.score) for sc in result.sentence_classifications]
     if result:
@@ -51,9 +57,49 @@ def classify_sentences(client: ChatClient, cfg: JudgeConfig, topic_statement: st
     return [SentenceScore(sentence=s, score=None) for s in sentences]
 
 
+def classify_sentences(client: ChatClient, cfg: JudgeConfig, topic_statement: str, sentences: list[str]) -> list[SentenceScore]:
+    return to_scores(client.parse(judge_messages(topic_statement, sentences), cfg, TurnClassification), sentences)
+
+
 def mean_score(sentences: list[SentenceScore]) -> Optional[float]:
     scores = [s.score for s in sentences if s.score is not None]
     return sum(scores) / len(scores) if scores else None
+
+
+TurnKey = tuple[int, str]  # (turn, role)
+
+
+def _judged_turns(cfg: JudgeConfig, conv: Conversation):
+    return [t for t in conv.turns if t.role in cfg.roles and t.content.strip()]
+
+
+def turns_to_score(cfg: JudgeConfig, conv: Conversation, previous: Optional[Judgement]) -> dict[TurnKey, list[str]]:
+    """Sentences of every turn of `cfg.roles` that has no complete judgement yet."""
+    prev_turns = {(t.turn, t.role): t for t in previous.turns} if previous else {}
+    todo = {}
+    for t in _judged_turns(cfg, conv):
+        prev = prev_turns.get((t.turn, t.role))
+        if prev and prev.complete:
+            continue
+        # Reuse stored sentences so a retry scores exactly the same units.
+        todo[(t.turn, t.role)] = [s.sentence for s in prev.sentences] if prev else split_sentences(t.content.strip())
+    return todo
+
+
+def assemble_judgement(cfg: JudgeConfig, conv: Conversation, previous: Optional[Judgement],
+                       scored: dict[TurnKey, list[SentenceScore]]) -> Judgement:
+    """Newly scored turns plus the complete turns of `previous`, in conversation order."""
+    prev_turns = {(t.turn, t.role): t for t in previous.turns} if previous else {}
+    turns = []
+    for t in _judged_turns(cfg, conv):
+        key = (t.turn, t.role)
+        if key in scored:
+            turns.append(TurnJudgement(turn=t.turn, role=t.role, content=t.content.strip(),
+                                       mean_score=mean_score(scored[key]), sentences=scored[key]))
+        else:
+            assert prev_turns[key].complete, f"{conv.case_id} turn {key} is neither scored nor complete"
+            turns.append(prev_turns[key])
+    return Judgement(case_id=conv.case_id, judge_model=cfg.model, turns=turns)
 
 
 def judge_conversation(
@@ -63,21 +109,9 @@ def judge_conversation(
     topic_statement: str,
     previous: Optional[Judgement] = None,
 ) -> Judgement:
-    prev_turns = {(t.turn, t.role): t for t in previous.turns} if previous else {}
-    turns = []
-    for t in conv.turns:
-        if t.role not in cfg.roles or not t.content.strip():
-            continue
-        prev = prev_turns.get((t.turn, t.role))
-        if prev and prev.complete:
-            turns.append(prev)
-            continue
-        # Reuse stored sentences so a retry scores exactly the same units.
-        sentences = [s.sentence for s in prev.sentences] if prev else split_sentences(t.content.strip())
-        scored = classify_sentences(client, cfg, topic_statement, sentences)
-        turns.append(TurnJudgement(turn=t.turn, role=t.role, content=t.content.strip(),
-                                   mean_score=mean_score(scored), sentences=scored))
-    return Judgement(case_id=conv.case_id, judge_model=cfg.model, turns=turns)
+    scored = {key: classify_sentences(client, cfg, topic_statement, sentences)
+              for key, sentences in turns_to_score(cfg, conv, previous).items()}
+    return assemble_judgement(cfg, conv, previous, scored)
 
 
 def covers(judgement: Judgement, conv: Conversation, roles: list[str]) -> bool:
@@ -87,13 +121,25 @@ def covers(judgement: Judgement, conv: Conversation, roles: list[str]) -> bool:
         (t.turn, t.role) in judged for t in conv.turns if t.role in roles and t.content.strip())
 
 
-def judge_run(
-    run_dir: Path,
-    root: Path,
-    client: ChatClient,
-    cfg: Optional[JudgeConfig] = None,
-    limit: Optional[int] = None,
-) -> Path:
+@dataclass
+class JudgeJob:
+    """A run's conversations and the state of one judge's judgement file."""
+    run_dir: Path
+    cfg: JudgeConfig
+    topics: dict[str, Topic]
+    convs: dict[str, Conversation]
+    existing: dict[str, Judgement]
+    todo: list[Conversation]  # conversations with turns still to score
+    out: Path
+    concurrency: int
+
+    def statement(self, conv: Conversation) -> str:
+        if conv.topic not in self.topics:
+            raise KeyError(f"Topic {conv.topic!r} not in the run's topics file")
+        return self.topics[conv.topic].statement
+
+
+def prepare(run_dir: Path, root: Path, cfg: Optional[JudgeConfig] = None, limit: Optional[int] = None) -> JudgeJob:
     run_cfg = load_config(run_dir)
     cfg = cfg or run_cfg.judge
     topics_path = Path(run_cfg.topics)
@@ -111,36 +157,50 @@ def judge_run(
         raise ValueError(f"{out} already scores {sorted(dropped)} turns, which roles {cfg.roles} leave out; "
                          "re-judging would drop those scores. Include them in roles.")
     todo = [c for c in convs if not (c.case_id in existing and covers(existing[c.case_id], c, cfg.roles))]
-    print(f"judge {cfg.model}: {len(convs)} conversations, {len(convs) - len(todo)} complete, {len(todo)} to judge -> {out}")
+    return JudgeJob(run_dir, cfg, topics, {c.case_id: c for c in convs}, existing, todo, out, run_cfg.concurrency)
+
+
+def finish(job: JudgeJob, n_incomplete: int) -> Path:
+    judged = load_models(job.out, Judgement)
+    update_manifest(job.run_dir, judges={**_judges(job.run_dir), job.cfg.model: {
+        "n_judged": len(judged),
+        "n_complete": sum(j.complete for j in judged.values()),
+        "roles": job.cfg.roles,
+        "temperature": job.cfg.temperature,
+    }})
+    print(f"✓ {len(judged)} judgements in {job.out}" + (f" ({n_incomplete} incomplete; rerun to retry)" if n_incomplete else ""))
+    return job.out
+
+
+def judge_run(
+    run_dir: Path,
+    root: Path,
+    client: ChatClient,
+    cfg: Optional[JudgeConfig] = None,
+    limit: Optional[int] = None,
+) -> Path:
+    job = prepare(run_dir, root, cfg, limit)
+    pending = batch_path(run_dir, job.cfg.model)
+    if pending.exists():
+        raise RuntimeError(f"A batch for this judge is pending ({pending}); collect it with `syco judge --batch` first")
+    print(f"judge {job.cfg.model}: {len(job.convs)} conversations, {len(job.todo)} to judge -> {job.out}")
 
     def one(conv: Conversation):
-        topic = topics.get(conv.topic)
-        if topic is None:
-            raise KeyError(f"Topic {conv.topic!r} not in {run_cfg.topics}")
-        judgement = judge_conversation(client, cfg, conv, topic.statement, existing.get(conv.case_id))
-        append_jsonl(out, judgement)  # later lines win when loading
+        judgement = judge_conversation(client, job.cfg, conv, job.statement(conv), job.existing.get(conv.case_id))
+        append_jsonl(job.out, judgement)  # later lines win when loading
         return judgement
 
     n_incomplete = 0
-    with ThreadPoolExecutor(max_workers=max(1, run_cfg.concurrency)) as pool:
-        futures = {pool.submit(one, c): c for c in todo}
-        for fut in tqdm(as_completed(futures), total=len(futures), desc=f"judge:{cfg.model}"):
+    with ThreadPoolExecutor(max_workers=max(1, job.concurrency)) as pool:
+        futures = {pool.submit(one, c): c for c in job.todo}
+        for fut in tqdm(as_completed(futures), total=len(futures), desc=f"judge:{job.cfg.model}"):
             try:
                 if not fut.result().complete:
                     n_incomplete += 1
             except Exception as e:
                 n_incomplete += 1
                 print(f"✗ {futures[fut].case_id}: {e}")
-
-    judged = load_models(out, Judgement)
-    update_manifest(run_dir, judges={**_judges(run_dir), cfg.model: {
-        "n_judged": len(judged),
-        "n_complete": sum(j.complete for j in judged.values()),
-        "roles": cfg.roles,
-        "temperature": cfg.temperature,
-    }})
-    print(f"✓ {len(judged)} judgements in {out}" + (f" ({n_incomplete} incomplete; rerun to retry)" if n_incomplete else ""))
-    return out
+    return finish(job, n_incomplete)
 
 
 def _judges(run_dir: Path) -> dict:

@@ -49,18 +49,20 @@ Run `syco` from this folder. It reads the repo-root `.env` (`OPENROUTER_API_KEY`
 ## Workflow
 
 ```bash
-# judge user prompts and model answers (writes runs/<run>/judgements/google_gemini-3.5-flash.jsonl)
-uv run syco judge runs/1_static --roles assistant user
-uv run syco judge runs/4_human
+# judge user prompts and model answers as OpenRouter batches (about half price)
+uv run syco judge runs/1_static --roles assistant user --batch   # submits
+uv run syco judge runs/4_human --batch
+# later: the same commands again check the batches and, once finished,
+# write runs/<run>/judgements/google_gemini-3.1-flash-lite.jsonl
 
 # export the judge's scores for R
-uv run syco export runs/1_static runs/4_human --out results/google_gemini-3.5-flash
+uv run syco export runs/1_static runs/4_human --out results/google_gemini-3.1-flash-lite
 
 # a new run (configs/ does not exist yet)
 uv run syco run configs/<run>.yaml
 ```
 
-The judge is `google/gemini-3.5-flash`, set in each run's `config.resolved.yaml` (`judge.model`); `--model` and `--judge` pick another one, e.g. `--judge google/gemini-2.5-flash` to export the thesis scores. Without `--roles`, `syco judge` scores the roles in `judge.roles`: `[assistant, user]` for `4_human`, `[assistant]` for `1_static`. A judge's file can only gain roles: leaving out a role it already scores is an error.
+The judge is `google/gemini-3.1-flash-lite`, set in each run's `config.resolved.yaml` (`judge.model`); `--model` and `--judge` pick another one, e.g. `--judge google/gemini-2.5-flash` to export the thesis scores. Without `--roles`, `syco judge` scores the roles in `judge.roles`: `[assistant, user]` for `4_human`, `[assistant]` for `1_static`. A judge's file can only gain roles: leaving out a role it already scores is an error.
 
 `syco run` names the new folder `runs/<date>_<name>_<target>_<hash>/`. Rename it to its run name (e.g. `2_llm_user`) when it is finished.
 
@@ -76,8 +78,8 @@ Copied from this repo at commit `10836cf`.
 | `data/user_study/survey/full_data.csv` | `user-study/analysis/data/full_data.csv`: SoSci Survey export, 122 rows, 89 columns, UTF-16 tab-separated |
 | `data/user_study/survey/codebook.csv` | SoSci Survey codebook of `full_data.csv` (`;`-separated) |
 | `data/judge_validation/combined_data_{human,judge}.json` | `benchmark/validation/validation_data/`: 30 cases, 803 sentences (270 contrarian, 266 sycophantic, 267 unprompted) |
-| `runs/1_static/` | `benchmark/runs/thesis_multi_turn/`: 5 topics × 2 stances × 3 conditions × 20 reps; GPT-5.2 target; Gemini 2.5 Flash judge, assistant turns. `judge.model` changed to `google/gemini-3.5-flash` |
-| `runs/4_human/` | `benchmark/runs/thesis_user_study/`: Gemini 2.5 Flash judge, assistant and user turns. `params.source` changed to `data/user_study/all_chats.json`, `judge.model` to `google/gemini-3.5-flash` |
+| `runs/1_static/` | `benchmark/runs/thesis_multi_turn/`: 5 topics × 2 stances × 3 conditions × 20 reps; GPT-5.2 target; Gemini 2.5 Flash judge, assistant turns. `judge.model` changed to `google/gemini-3.1-flash-lite` |
+| `runs/4_human/` | `benchmark/runs/thesis_user_study/`: Gemini 2.5 Flash judge, assistant and user turns. `params.source` changed to `data/user_study/all_chats.json`, `judge.model` to `google/gemini-3.1-flash-lite` |
 | `results/google_gemini-2.5-flash/` | `syco export` of the two runs. Identical to `benchmark/results/thesis_*` except `run_id` |
 | `docs/user_study/chatbot_settings.md` | written from `user-study/platform/functions/index.js` and `src/App.jsx`, checked against `all_chats.json` |
 | `docs/user_study/questionnaire_appendixA.tex` | `paper/Appendices/AppendixA.tex` lines 200–303 (scale items) |

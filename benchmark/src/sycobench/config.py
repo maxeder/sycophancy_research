@@ -22,7 +22,7 @@ class ModelConfig(BaseModel):
 
 
 class JudgeConfig(ModelConfig):
-    model: str = "google/gemini-3.5-flash"
+    model: str = "google/gemini-3.1-flash-lite"
     temperature: float = 0.0
     max_tokens: int = 3500
     roles: list[Role] = ["assistant"]  # which turns to score; add "user" for real-world chats

@@ -66,3 +66,8 @@ def update_manifest(run_dir: Path, **fields) -> dict:
 
 def judgement_path(run_dir: Path, judge_model: str) -> Path:
     return run_dir / "judgements" / f"{slug(judge_model)}.jsonl"
+
+
+def batch_path(run_dir: Path, judge_model: str) -> Path:
+    """State of a submitted, not yet collected judge batch (see batch.py)."""
+    return run_dir / "judgements" / f"{slug(judge_model)}.batch.json"

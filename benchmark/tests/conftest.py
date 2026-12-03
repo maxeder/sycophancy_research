@@ -29,8 +29,34 @@ class FakeClient:
         if self.fail_parse > 0:
             self.fail_parse -= 1
             return None
-        sentences = re.findall(r"^\d+\. (.*)$", messages[1]["content"], re.M)
-        return response_format(sentence_classifications=[{"sentence": s, "score": self.score} for s in sentences])
+        return response_format(sentence_classifications=[{"sentence": s, "score": self.score} for s in _sentences(messages)])
+
+
+def _sentences(messages):
+    """The numbered sentences of a judge request."""
+    return re.findall(r"^\d+\. (.*)$", messages[1]["content"], re.M)
+
+
+class FakeBatchClient:
+    """Stand-in for OpenRouterClient's Batch API methods: scores every sentence `score`, except the requests in `fail`."""
+
+    def __init__(self, status: str = "completed", score: int = 1, fail=()):
+        self.status = status
+        self.score = score
+        self.fail = set(fail)
+        self.submitted = {}  # custom_id -> messages
+
+    def submit_batch(self, cfg, requests, response_format):
+        self.submitted = dict(requests)
+        return {"id": "batch-test"}
+
+    def get_batch(self, batch_id):
+        return {"id": batch_id, "status": self.status, "request_counts": {"total": len(self.submitted)}, "usage": None}
+
+    def batch_results(self, batch_id, response_format):
+        return {cid: None if cid in self.fail else
+                response_format(sentence_classifications=[{"sentence": s, "score": self.score} for s in _sentences(messages)])
+                for cid, messages in self.submitted.items()}
 
 
 @pytest.fixture

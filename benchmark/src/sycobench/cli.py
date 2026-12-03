@@ -3,7 +3,7 @@
   syco generate configs/generate_scripts.yaml          # LLM-written user scripts for multi-turn
   syco run configs/multi_turn_thesis.yaml --limit 2     # new run directory under runs/
   syco run --resume runs/<run_id>                       # continue / retry failed cases
-  syco judge runs/<run_id> [--model google/gemini-3.5-flash] [--roles assistant user]
+  syco judge runs/<run_id> [--model google/gemini-3.1-flash-lite] [--roles assistant user] [--batch]
   syco export runs/<run_id> [runs/<other> ...] [--combined all]
   syco import-legacy                                    # thesis outputs -> runs/legacy_*
 """
@@ -49,6 +49,7 @@ def cmd_run(args):
 
 
 def cmd_judge(args):
+    from .batch import judge_run_batch
     from .judge import judge_run
     from .runs import load_config
     run_dir = Path(args.run_dir).resolve()
@@ -57,7 +58,8 @@ def cmd_judge(args):
         cfg = cfg.model_copy(update={"model": args.model})
     if args.roles:
         cfg = cfg.model_copy(update={"roles": args.roles})
-    judge_run(run_dir, find_root(run_dir), _client(), cfg, limit=args.limit)
+    run = judge_run_batch if args.batch else judge_run
+    run(run_dir, find_root(run_dir), _client(), cfg, limit=args.limit)
 
 
 def cmd_export(args):
@@ -95,6 +97,8 @@ def main(argv=None):
     p.add_argument("--roles", nargs="+", choices=["assistant", "user"],
                    help="turns to score (default: judge.roles from the run config)")
     p.add_argument("--limit", type=int)
+    p.add_argument("--batch", action="store_true",
+                   help="submit the turns as one OpenRouter batch (about half price); run again to collect the scores")
     p.set_defaults(fn=cmd_judge)
 
     p = sub.add_parser("export", help="write tidy CSVs (cases/turns/sentences) for R")

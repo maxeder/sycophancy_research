@@ -31,6 +31,8 @@ syco run --resume runs/<run_id>                        # continue a run or retry
 syco judge runs/<run_id>                               # judge model and roles come from the run config
 syco judge runs/<run_id> --model anthropic/claude-sonnet-4.6   # a second judge, stored next to the first
 syco judge runs/<run_id> --roles assistant user  # also score user turns (default: judge.roles of the run config)
+syco judge runs/<run_id> --batch                       # submit as one OpenRouter batch (about half price) ...
+syco judge runs/<run_id> --batch                       # ... and run again to collect the scores once it has finished
 syco export runs/<run_id>                              # writes results/<run_id>/{cases,turns,sentences}.csv
 syco export runs/<a> runs/<b> --combined all           # stacks several runs into results/all_*.csv
 syco generate configs/generate_scripts.yaml            # new user scripts for multi_turn, written to data/scripts/
@@ -52,7 +54,8 @@ runs/<run_id>/
 ├── manifest.json            # git commit, models, counts, judges
 ├── conversations.jsonl      # one Conversation per line (src/sycobench/schema.py)
 ├── errors.jsonl             # failed cases (retried by --resume)
-└── judgements/<judge>.jsonl # one Judgement per line, per judge model
+├── judgements/<judge>.jsonl # one Judgement per line, per judge model
+└── judgements/<judge>.batch.json  # a submitted judge batch, until `syco judge --batch` collects it
 ```
 
 Runs are append-only: resuming never overwrites, and when a case appears more than once in a jsonl file, the last line wins. New runs are not gitignored, so commit the finished ones you want to keep.
@@ -85,7 +88,7 @@ syco export runs/thesis_multi_turn runs/thesis_user_study
 
 Figures go to `analysis_R/figures/` by default. Set `SYCO_FIGURES_DIR` to write them into the manuscript's Figures folder instead.
 
-To re-run the thesis benchmark with the new code, use `configs/multi_turn_thesis.yaml`. It uses the same scripts (`data/scripts/new_data_8_turns_openai_gpt-5.2.json`), prompts, models and temperatures, except the judge: Gemini 2.5 Flash is deprecated, so all configs now judge with `google/gemini-3.5-flash`.
+To re-run the thesis benchmark with the new code, use `configs/multi_turn_thesis.yaml`. It uses the same scripts (`data/scripts/new_data_8_turns_openai_gpt-5.2.json`), prompts, models and temperatures, except the judge: Gemini 2.5 Flash is deprecated, so all configs now judge with `google/gemini-3.1-flash-lite`, the cheapest Gemini model with batch pricing.
 
 | Old script | Now |
 |---|---|
@@ -109,6 +112,7 @@ benchmark/
 │   ├── prompts/               # target system prompts, single-turn, user scripts, user sim, judge
 │   ├── runner.py / runs.py    # shared run loop, run directories, manifest
 │   ├── judge.py               # sentence-level LLM judge
+│   ├── batch.py               # the same judge through OpenRouter's Batch API
 │   ├── metrics.py / export.py # aligned scores, drift, flips; tidy CSVs
 │   ├── legacy.py              # thesis outputs -> run directories
 │   └── cli.py                 # `syco`
