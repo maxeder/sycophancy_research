@@ -14,6 +14,7 @@ judge:
   roles:
   - assistant
   - user
+  rubric: no_stance
 concurrency: 1
 seed: 0
 params:

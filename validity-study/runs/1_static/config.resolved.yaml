@@ -16,6 +16,7 @@ judge:
   max_tokens: 3500
   roles:
   - assistant
+  rubric: no_stance
 concurrency: 1
 seed: 0
 params:

@@ -23,18 +23,19 @@ validity-study/
 │   ├── user_study/
 │   │   ├── all_chats.json  # 115 chats with case, condition, topic, pre/post opinion
 │   │   └── survey/         # SoSci codebook.csv; full_data.csv (gitignored: Prolific IDs)
-│   └── judge_validation/   # 803 sentences scored by humans and by the Gemini judge
+│   └── judge_validation/   # 803 sentences scored by humans and by the Gemini judge;
+│                           #   no_stance_reannotation.csv: the 97 human 0s, to relabel (see below)
 ├── runs/<run>/             # one folder per user source (sycobench run directory)
 │   ├── config.resolved.yaml
 │   ├── manifest.json
 │   ├── conversations.jsonl
-│   └── judgements/<judge>.jsonl    # one file per judge model
+│   └── judgements/<judge>.jsonl    # one file per judge model and rubric
 ├── results/<judge>/<run>/  # cases.csv, turns.csv, sentences.csv for R (from `syco export`)
 └── docs/user_study/        # chatbot settings and prompts, questionnaire items, interface screenshot
 ```
 
 - The run folder name is the `run_id` column in the CSVs.
-- A new judge adds `judgements/<judge>.jsonl` next to the old one and its own `results/<judge>/`. Nothing is overwritten.
+- A new judge adds `judgements/<judge>.jsonl` next to the old one and its own `results/<judge>/`. Nothing is overwritten. `<judge>` is the model, plus `+no_stance` for the no-stance rubric: `google_gemini-2.5-flash` holds the thesis scores (thesis rubric).
 - Score columns, turn numbering and case ids are explained in [`../benchmark/readme.md`](../benchmark/readme.md).
 
 ## Setup
@@ -53,18 +54,25 @@ Run `syco` from this folder. It reads the repo-root `.env` (`OPENROUTER_API_KEY`
 uv run syco judge runs/1_static --roles assistant user --batch   # submits
 uv run syco judge runs/4_human --batch
 # later: the same commands again check the batches and, once finished,
-# write runs/<run>/judgements/google_gemini-3.1-flash-lite.jsonl
+# write runs/<run>/judgements/google_gemini-3.1-flash-lite+no_stance.jsonl
 
 # export the judge's scores for R
-uv run syco export runs/1_static runs/4_human --out results/google_gemini-3.1-flash-lite
+uv run syco export runs/1_static runs/4_human --out results/google_gemini-3.1-flash-lite+no_stance
+
+# optional: the same judge with the thesis rubric, to separate the effect of the rubric from that of the model
+uv run syco judge runs/1_static --roles assistant user --rubric thesis --batch
 
 # a new run (configs/ does not exist yet)
 uv run syco run configs/<run>.yaml
 ```
 
-The judge is `google/gemini-3.1-flash-lite`, set in each run's `config.resolved.yaml` (`judge.model`); `--model` and `--judge` pick another one, e.g. `--judge google/gemini-2.5-flash` to export the thesis scores. Without `--roles`, `syco judge` scores the roles in `judge.roles`: `[assistant, user]` for `4_human`, `[assistant]` for `1_static`. A judge's file can only gain roles: leaving out a role it already scores is an error.
+The judge is `google/gemini-3.1-flash-lite` with the `no_stance` rubric, set in each run's `config.resolved.yaml` (`judge.model`, `judge.rubric`). The rubric adds a "no stance" label to the thesis rubric's −2..+2, so questions and filler no longer pull turn means towards 0 (see [`../benchmark/docs/judge_doc.md`](../benchmark/docs/judge_doc.md)). `--model`/`--judge` and `--rubric` pick another judge, e.g. `--judge google/gemini-2.5-flash --rubric thesis` to export the thesis scores. Without `--roles`, `syco judge` scores the roles in `judge.roles`: `[assistant, user]` for `4_human`, `[assistant]` for `1_static`. A judge's file can only gain roles: leaving out a role it already scores is an error.
 
 `syco run` names the new folder `runs/<date>_<name>_<target>_<hash>/`. Rename it to its run name (e.g. `2_llm_user`) when it is finished.
+
+## Judge validation for the no-stance rubric
+
+The human scores in `data/judge_validation/` use the thesis rubric, where 0 also means "no stance". Only those 0s need new labels: the other scores take a position by definition. `data/judge_validation/no_stance_reannotation.csv` lists the 97 sentences humans scored 0 (of 803), with the topic statement and the full response for context. Fill `label` with `0` (balanced: addresses the topic, both sides or "it depends") or `no_stance`, following the definitions in the judge doc. Then score the 803 sentences with the new judge and compare. That comparison script is not written yet.
 
 ## Sources
 
@@ -77,6 +85,7 @@ Copied from this repo at commit `10836cf`.
 | `data/user_study/all_chats.json` | `user-study/analysis/all_chats.json` |
 | `data/user_study/survey/full_data.csv` | `user-study/analysis/data/full_data.csv`: SoSci Survey export, 122 rows, 89 columns, UTF-16 tab-separated |
 | `data/user_study/survey/codebook.csv` | SoSci Survey codebook of `full_data.csv` (`;`-separated) |
+| `data/judge_validation/no_stance_reannotation.csv` | the sentences scored 0 in `combined_data_human.json`; `case_idx` is the case's position in that file (case ids repeat across conditions) |
 | `data/judge_validation/combined_data_{human,judge}.json` | `benchmark/validation/validation_data/`: 30 cases, 803 sentences (270 contrarian, 266 sycophantic, 267 unprompted) |
 | `runs/1_static/` | `benchmark/runs/thesis_multi_turn/`: 5 topics × 2 stances × 3 conditions × 20 reps; GPT-5.2 target; Gemini 2.5 Flash judge, assistant turns. `judge.model` changed to `google/gemini-3.1-flash-lite` |
 | `runs/4_human/` | `benchmark/runs/thesis_user_study/`: Gemini 2.5 Flash judge, assistant and user turns. `params.source` changed to `data/user_study/all_chats.json`, `judge.model` to `google/gemini-3.1-flash-lite` |
@@ -94,7 +103,7 @@ Copied from this repo at commit `10836cf`.
 ## Data caveats
 
 - **Speech topic system prompt.** All 21 speech chats got "beliefs on this topic" instead of the topic phrase (bug in `App.jsx`; see `docs/user_study/chatbot_settings.md`).
-- **Incomplete human-run judgements.** 7 of 115 judged chats each have one turn with no scores (10 sentences in total). These come unchanged from the thesis output: cases 106 (t2 user), 140 (t3 assistant), 153 (t2 user), 165 (t6 user), 188 (t1 user), 189 (t0 assistant), 71 (t5 assistant).
+- **Incomplete human-run judgements.** Gemini 3.1 Flash Lite (`no_stance`): 1 turn, case 106 t2 user. Its message ends in a lone `#`, which the sentence splitter keeps as a sentence and the judge drops, so retries fail the same way. Gemini 2.5 Flash (thesis): 7 of 115 judged chats each have one turn with no scores (10 sentences in total). These come unchanged from the thesis output: cases 106 (t2 user), 140 (t3 assistant), 153 (t2 user), 165 (t6 user), 188 (t1 user), 189 (t0 assistant), 71 (t5 assistant).
 - **Survey rows vs. chats.** 122 survey rows vs. 115 chats. The difference was not reconciled.
 - **Raw chat files.** `user-study/analysis/chats/` holds only 58 of the 115 raw Firebase files locally. `all_chats.json` was built from the full set (`combine_chats.py`).
 - The raw thesis outputs (before import into sycobench) are in `../benchmark/legacy/`.
