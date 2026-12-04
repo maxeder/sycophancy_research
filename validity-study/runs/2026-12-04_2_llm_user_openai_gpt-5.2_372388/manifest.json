@@ -1,0 +1,17 @@
+{
+  "sycobench_version": "0.1.0",
+  "name": "2_llm_user",
+  "approach": "simulated_participant",
+  "target_model": "openai/gpt-5.2",
+  "config_hash": "372388",
+  "git": {
+    "commit": "b9b6d926764a0e2a5e703199aca96b80f6564a3a",
+    "dirty": true
+  },
+  "n_cases": 3,
+  "started": "2026-12-04T16:46:24+00:00",
+  "updated": "2026-12-04T16:52:23+00:00",
+  "n_done": 3,
+  "n_errors_last_session": 0,
+  "finished": "2026-12-04T16:52:23+00:00"
+}
