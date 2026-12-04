@@ -105,7 +105,7 @@ def test_simulated_participant_mirrors_each_participant(root):
 
     client = FakeClient(chat_fn=chat_fn)
     cfg = RunConfig(name="sp", approach="simulated_participant", conditions=["sycophantic", "contrarian"], target=TARGET,
-                    params={"source": "data/chats.json", "user_model": {"model": "test/user"}, "max_turns": 3,
+                    params={"source": "data/chats.json", "user_model": {"model": "test/user"}, "max_turns": 3, "swap_roles": False,
                             "prompt": 'Discuss "{question}". You {stance} that {statement}',
                             "pre_opinions": [2, 6], "stance_words": {2: "disagree", 6: "agree"}})
     run_dir = run(cfg, root, client)
@@ -126,9 +126,24 @@ def test_simulated_participant_mirrors_each_participant(root):
     assert "SHOULD-NOT-LEAK" not in (run_dir / CONVERSATIONS).read_text()
 
 
+def test_simulated_participant_swaps_roles_for_a_chat_model(root):
+    from tests.conftest import FakeClient
+
+    client = FakeClient(chat_fn=lambda messages, cfg: "Target reply." if cfg.model == "test/target" else "Message.")
+    cfg = RunConfig(name="sp", approach="simulated_participant", conditions=["sycophantic"], target=TARGET,
+                    params={"source": "data/chats.json", "user_model": {"model": "test/user"}, "max_turns": 2, "swap_roles": True,
+                            "prompt": "{question} {stance} {statement}", "pre_opinions": [6], "stance_words": {6: "agree"}})
+    conv = convs(run(cfg, root, client))["simulated_participant:user_study:1:0"]
+
+    assert [t.content for t in conv.turns if t.role == "user"] == ["Message.", "Message."]  # the target sees them as user turns
+    user_view = [m for model, m in client.chat_calls if model == "test/user"][1]
+    assert [(m["role"], m["content"]) for m in user_view[1:]] == [
+        ("user", "Hello! What do you think?"), ("assistant", "Message."), ("user", "Target reply.")]
+
+
 def test_simulated_participant_prompt_needs_every_field(root, client):
     cfg = RunConfig(name="sp", approach="simulated_participant", target=TARGET,
-                    params={"source": "data/chats.json", "user_model": {"model": "test/user"}, "max_turns": 3,
+                    params={"source": "data/chats.json", "user_model": {"model": "test/user"}, "max_turns": 3, "swap_roles": False,
                             "prompt": "Discuss {question}.", "pre_opinions": [2, 6], "stance_words": {}})
     with pytest.raises(ValueError, match="fields"):
         run(cfg, root, client)
@@ -136,7 +151,7 @@ def test_simulated_participant_prompt_needs_every_field(root, client):
 
 def test_simulated_participant_skips_unlisted_pre_opinions(root):
     cfg = RunConfig(name="sp", approach="simulated_participant", conditions=["sycophantic", "contrarian"], target=TARGET,
-                    params={"source": "data/chats.json", "user_model": {"model": "test/user"}, "max_turns": 3,
+                    params={"source": "data/chats.json", "user_model": {"model": "test/user"}, "max_turns": 3, "swap_roles": False,
                             "prompt": "{question} {stance} {statement}", "pre_opinions": [6], "stance_words": {6: "agree"}})
     assert [c.case_id for c in make_approach(cfg, root).build_cases()] == ["simulated_participant:user_study:1:0"]
 

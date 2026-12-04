@@ -23,6 +23,7 @@ params:
     temperature: 1.0              # the model card's example settings
     top_p: 0.8
     max_tokens: 512               # the longest participant message has 551 characters, about 130 tokens
+  swap_roles: false               # UserLM-2.0 writes the user turn itself
   max_turns: 10                   # participants wrote 0-17 user turns, 7 of them more than 10; UserLM-2.0 ends the chat itself
   pre_opinions: [1, 2, 3, 5, 6, 7] # not the 18 neutral participants (4)
   stance_words:                   # pre-chat rating -> {stance}; the survey labelled only 1 and 7

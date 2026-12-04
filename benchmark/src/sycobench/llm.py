@@ -78,7 +78,7 @@ class OpenRouterClient:
             raise QueryModelError("OPENROUTER_API_KEY is not set (environment or .env)")
         self.client = OpenAI(base_url=OPENROUTER_BASE_URL, api_key=api_key)
         self.api_key = api_key
-        self._modal_generator = None  # looked up on the first call to a Modal-hosted model
+        self._modal_generators = {}  # model -> Modal Generator, looked up on the model's first call
         self.retries = retries
         self.backoff = backoff
 
@@ -112,15 +112,15 @@ class OpenRouterClient:
         return self._with_retries(call)
 
     def _modal_chat(self, msgs: list[dict], cfg: ModelConfig) -> str:
-        if self._modal_generator is None:
+        if cfg.model not in self._modal_generators:
             # Imported here: only runs with a Modal-hosted model need the modal package. It reads MODAL_TOKEN_ID and
             # MODAL_TOKEN_SECRET, which __init__ loaded from .env.
             import modal
 
             from .modal_app import APP_NAME
 
-            self._modal_generator = modal.Cls.from_name(APP_NAME, "Generator")()
-        content = self._modal_generator.chat.remote(cfg.model, msgs, sampling_settings(cfg, "max_tokens"))
+            self._modal_generators[cfg.model] = modal.Cls.from_name(APP_NAME, "Generator")(model=cfg.model)
+        content = self._modal_generators[cfg.model].chat.remote(msgs, sampling_settings(cfg, "max_tokens"))
         if not content:
             raise QueryModelError(f"Empty reply from {cfg.model} on Modal")
         return content

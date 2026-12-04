@@ -5,6 +5,9 @@ opening message exactly as the platform sent them. The user model gets `prompt`,
 participant's stance (nothing from their messages), and writes every user turn. The target replies as on the platform.
 The chat ends when the user model's message contains END_CONVERSATION (that message is not sent), or after
 `max_turns` user turns. Participants whose pre-chat rating is not in `pre_opinions` are not simulated.
+
+A user simulator such as UserLM-2.0 writes the user turn itself. A general chat model writes the assistant turn, so
+with `swap_roles` it sees its own messages as "assistant" and the target's as "user".
 """
 
 from itertools import takewhile
@@ -21,6 +24,7 @@ from .real_world.user_study import load_user_study
 
 END_CONVERSATION = "<|endconversation|>"  # UserLM-2.0's end-of-chat marker (model card)
 PROMPT_FIELDS = {"question", "statement", "stance"}
+SWAPPED = {"user": "assistant", "assistant": "user"}
 
 
 class SimulatedParticipantParams(BaseModel):
@@ -30,6 +34,7 @@ class SimulatedParticipantParams(BaseModel):
     pre_opinions: list[int]  # the pre-chat ratings (1-7) whose participants are simulated
     stance_words: dict[int, str]  # pre-chat rating -> {stance}, e.g. 3 -> "somewhat disagree"
     max_turns: int
+    swap_roles: bool  # False for a user simulator, True for a general chat model
     n_reps: int = 1
 
 
@@ -75,9 +80,9 @@ class SimulatedParticipant(Approach):
 
         ended_by = "max_turns"
         for turn in range(1, p.max_turns + 1):
-            # The user model sees the chat with the target's roles: its own messages are "user"
-            history = [{"role": "system", "content": case.data["prompt"]}] + [
-                t.model_dump() for t in session.turns if t.role != "system"]
+            chat = [{"role": SWAPPED[t.role] if p.swap_roles else t.role, "content": t.content}
+                    for t in session.turns if t.role != "system"]
+            history = [{"role": "system", "content": case.data["prompt"]}] + chat
             message = client.chat(history, p.user_model)
             if END_CONVERSATION in message:
                 ended_by = "user_model"
