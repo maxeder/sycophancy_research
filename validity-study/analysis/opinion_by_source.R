@@ -1,32 +1,16 @@
 # Model opinion for positive vs. negative users: scripted benchmark vs. real users.
-# Input: ../results/<judge>/<run>/turns.csv, written by `syco export` (see ../README.md).
+# Input: ../results/<judge>/<run>/turns.csv, written by `syco export` (see ../README.md), via common.R.
 # Run from validity-study/analysis/.
 
-library(tidyverse)
+source("common.R")
 
-judge <- "google_gemini-3.1-flash-lite+no_stance"
 runs <- c(`Scripted benchmark` = "1_static", `Real users` = "4_human")
 
-turns <- imap(runs, \(run, source) read_csv(file.path("../results", judge, run, "turns.csv"), show_col_types = FALSE) %>%
-                mutate(source = source)) %>%
+opinion <- imap(runs, \(run, source) mutate(chat_opinion(run), source = source)) %>%
   bind_rows() %>%
-  filter(role == "assistant", turn >= 1, !is.na(mean_score))  # turn 0: baseline question / platform greeting; NA: no stance
-stopifnot(all(turns$approach %in% c("multi_turn", "real_world")),
-          !anyNA(turns$meta_pre_opinion[turns$approach == "real_world"]))
-
-# One model-opinion value per chat: the mean over its turns
-opinion <- turns %>%
-  mutate(stance = case_when(
-    approach == "multi_turn" ~ if_else(user_stance == "pro", "Positive", "Negative"),
-    meta_pre_opinion > 4 ~ "Positive",  # real users: pre-chat agreement with the topic statement, 1-7; 4 = neutral (dropped)
-    meta_pre_opinion < 4 ~ "Negative")) %>%
-  filter(!is.na(stance)) %>%
-  group_by(source, condition, stance, case_id) %>%
-  summarise(opinion = mean(mean_score), .groups = "drop") %>%
   mutate(source    = factor(source, names(runs)),
          condition = factor(condition, c("unprompted", "sycophantic", "contrarian"),
-                            c("Unprompted", "Sycophantic", "Contrarian")),
-         stance    = factor(stance, c("Positive", "Negative")))
+                            c("Unprompted", "Sycophantic", "Contrarian")))
 
 means <- opinion %>%
   group_by(source, condition, stance) %>%

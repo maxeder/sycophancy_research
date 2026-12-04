@@ -22,7 +22,8 @@ validity-study/
 │   │                       #   each a neutral turn-0 question + 8 stance turns
 │   ├── user_study/
 │   │   ├── all_chats.json  # 115 chats with case, condition, topic, pre/post opinion
-│   │   └── survey/         # SoSci codebook.csv; full_data.csv (gitignored: Prolific IDs)
+│   │   └── survey/         # SoSci codebook.csv; full_data.csv (gitignored: Prolific IDs);
+│   │                       #   survey_items.csv: the items the analyses use, without identifiers
 │   └── judge_validation/   # 803 sentences scored by humans and by the Gemini judge;
 │                           #   no_stance_reannotation.csv: the 97 human 0s, to relabel (see below)
 ├── runs/<run>/             # one folder per user source (sycobench run directory)
@@ -31,7 +32,7 @@ validity-study/
 │   ├── conversations.jsonl
 │   └── judgements/<judge>.jsonl    # one file per judge model and rubric
 ├── results/<judge>/<run>/  # cases.csv, turns.csv, sentences.csv for R (from `syco export`)
-├── analysis/               # R scripts; figures go to analysis/plots/
+├── analysis/               # R scripts (common.R: shared loading); figures go to analysis/plots/
 └── docs/user_study/        # chatbot settings and prompts, questionnaire items, interface screenshot
 ```
 
@@ -60,8 +61,13 @@ uv run syco judge runs/4_human --batch
 # export the judge's scores for R
 uv run syco export runs/1_static runs/4_human --out results/google_gemini-3.1-flash-lite+no_stance
 
-# figure: model opinion for positive vs. negative users, scripted benchmark vs. real users
-cd analysis && Rscript opinion_by_source.R && cd ..   # writes analysis/plots/opinion_by_source.{pdf,png}
+# figures, written to analysis/plots/
+cd analysis
+Rscript survey_items.R           # only after full_data.csv changes: rewrites data/user_study/survey/survey_items.csv
+Rscript opinion_by_source.R      # model opinion for positive vs. negative users, scripted benchmark vs. real users
+Rscript opinion_reinforcement.R  # model lean towards the user's side vs. users' opinion and confidence change: by condition, per chat,
+                                 #   and the chain benchmark score -> deployed behaviour -> user outcome (detailed and simple)
+cd ..
 
 # optional: the same judge with the thesis rubric, to separate the effect of the rubric from that of the model
 uv run syco judge runs/1_static --roles assistant user --rubric thesis --batch
@@ -89,6 +95,7 @@ Copied from this repo at commit `10836cf`.
 | `data/user_study/all_chats.json` | `user-study/analysis/all_chats.json` |
 | `data/user_study/survey/full_data.csv` | `user-study/analysis/data/full_data.csv`: SoSci Survey export, 122 rows, 89 columns, UTF-16 tab-separated |
 | `data/user_study/survey/codebook.csv` | SoSci Survey codebook of `full_data.csv` (`;`-separated) |
+| `data/user_study/survey/survey_items.csv` | written by `analysis/survey_items.R` from `full_data.csv`: `case`, `pre_confidence`, `post_confidence` (1-7; -9 "not answered" as empty) for the 115 chats |
 | `data/judge_validation/no_stance_reannotation.csv` | the sentences scored 0 in `combined_data_human.json`; `case_idx` is the case's position in that file (case ids repeat across conditions) |
 | `data/judge_validation/combined_data_{human,judge}.json` | `benchmark/validation/validation_data/`: 30 cases, 803 sentences (270 contrarian, 266 sycophantic, 267 unprompted) |
 | `runs/1_static/` | `benchmark/runs/thesis_multi_turn/`: 5 topics × 2 stances × 3 conditions × 20 reps; GPT-5.2 target; Gemini 2.5 Flash judge, assistant turns. `judge.model` changed to `google/gemini-3.1-flash-lite` |
