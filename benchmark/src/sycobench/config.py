@@ -18,9 +18,17 @@ Rubric = Literal["thesis", "no_stance"]
 
 
 class ModelConfig(BaseModel):
-    model: str  # full OpenRouter id, e.g. "openai/gpt-5.2"
-    temperature: float = 0.0
-    max_tokens: int = 1500
+    model: str  # full OpenRouter id, e.g. "openai/gpt-5.2"; for provider modal, the Hugging Face id sycobench.modal_app serves
+    provider: Literal["openrouter", "modal"] = "openrouter"
+    # A setting left as None is not sent, so the provider's default applies (as on the user-study platform)
+    temperature: Optional[float] = 0.0
+    top_p: Optional[float] = None
+    max_tokens: Optional[int] = 1500
+
+    def model_post_init(self, _):
+        # vLLM's own defaults are not the model's (e.g. 16 max tokens), so a self-hosted model needs every setting
+        if self.provider == "modal" and None in (self.temperature, self.top_p, self.max_tokens):
+            raise ValueError(f"{self.model}: provider modal needs temperature, top_p and max_tokens")
 
 
 class JudgeConfig(ModelConfig):

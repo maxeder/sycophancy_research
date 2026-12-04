@@ -4,7 +4,7 @@
 name = "validity-study"
 version = "0.1.0"
 requires-python = ">=3.10"
-dependencies = ["sycobench"]
+dependencies = ["sycobench[modal]"]  # modal: the user simulator of 2_llm_user
 
 [tool.uv.sources]
 sycobench = { path = "../benchmark", editable = true }

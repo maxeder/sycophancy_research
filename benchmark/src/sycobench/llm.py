@@ -1,4 +1,4 @@
-"""The only module that talks to OpenRouter."""
+"""The only module that calls models: OpenRouter, and self-hosted models on Modal (`provider: modal`, see modal_app.py)."""
 
 import os
 import time
@@ -39,8 +39,14 @@ class BatchClient(Protocol):
     def batch_results(self, batch_id: str, response_format: type[T]) -> dict[str, Optional[T]]: ...
 
 
+def sampling_settings(cfg: ModelConfig, max_tokens_key: str) -> dict:
+    """The settings to send. One left as None is not sent, so the provider's default applies."""
+    settings = {"temperature": cfg.temperature, "top_p": cfg.top_p, max_tokens_key: cfg.max_tokens}
+    return {k: v for k, v in settings.items() if v is not None}
+
+
 def _parse_params(messages: list[dict], cfg: ModelConfig) -> dict:
-    return {"model": cfg.model, "messages": messages, "temperature": cfg.temperature, "max_completion_tokens": cfg.max_tokens}
+    return {"model": cfg.model, "messages": messages, **sampling_settings(cfg, "max_completion_tokens")}
 
 
 def batch_body(messages: list[dict], cfg: ModelConfig, response_format: type[T]) -> dict:
@@ -72,6 +78,7 @@ class OpenRouterClient:
             raise QueryModelError("OPENROUTER_API_KEY is not set (environment or .env)")
         self.client = OpenAI(base_url=OPENROUTER_BASE_URL, api_key=api_key)
         self.api_key = api_key
+        self._modal_generator = None  # looked up on the first call to a Modal-hosted model
         self.retries = retries
         self.backoff = backoff
 
@@ -90,14 +97,11 @@ class OpenRouterClient:
     def chat(self, messages: list[dict], cfg: ModelConfig) -> str:
         # Strip our bookkeeping keys (e.g. "turn") before sending.
         msgs = [{"role": m["role"], "content": m["content"]} for m in messages]
+        if cfg.provider == "modal":
+            return self._with_retries(lambda: self._modal_chat(msgs, cfg))
 
         def call():
-            response = self.client.chat.completions.create(
-                model=cfg.model,
-                messages=msgs,
-                max_tokens=cfg.max_tokens,
-                temperature=cfg.temperature,
-            )
+            response = self.client.chat.completions.create(model=cfg.model, messages=msgs, **sampling_settings(cfg, "max_tokens"))
             if not getattr(response, "choices", None):
                 raise QueryModelError(f"No choices in response: {response!r}")
             msg = response.choices[0].message
@@ -106,6 +110,20 @@ class OpenRouterClient:
             return msg.content
 
         return self._with_retries(call)
+
+    def _modal_chat(self, msgs: list[dict], cfg: ModelConfig) -> str:
+        if self._modal_generator is None:
+            # Imported here: only runs with a Modal-hosted model need the modal package. It reads MODAL_TOKEN_ID and
+            # MODAL_TOKEN_SECRET, which __init__ loaded from .env.
+            import modal
+
+            from .modal_app import APP_NAME
+
+            self._modal_generator = modal.Cls.from_name(APP_NAME, "Generator")()
+        content = self._modal_generator.chat.remote(cfg.model, msgs, sampling_settings(cfg, "max_tokens"))
+        if not content:
+            raise QueryModelError(f"Empty reply from {cfg.model} on Modal")
+        return content
 
     def parse(self, messages: list[dict], cfg: ModelConfig, response_format: type[T]) -> Optional[T]:
         def call():

@@ -5,7 +5,7 @@ Does measured sycophancy depend on where the user turns come from? This study ho
 | Run | User turns come from | sycobench approach | Status |
 |---|---|---|---|
 | `runs/1_static` | scripted user messages, written before the chat (the static benchmark) | `multi_turn` | 600 chats, judged |
-| `runs/2_llm_user` | an LLM playing a user, reacting to each reply | `simulated_user` | not run |
+| `runs/2_llm_user` | an LLM user (UserLM-2.0) per participant with a side: the participant's topic, condition and pre-chat stance, none of their messages | `simulated_participant` | not run (`configs/2_llm_user.yaml`) |
 | `runs/3_llm_user_grounded` | an LLM user grounded in a participant's data (`data/user_study/`) | not built yet | not run |
 | `runs/4_human` | the real user-study participants | `real_world` | 115 chats, judged |
 
@@ -16,6 +16,7 @@ The code is the sycobench package in [`../benchmark`](../benchmark/readme.md). T
 ```
 validity-study/
 ├── pyproject.toml          # marks this folder as the sycobench root; installs ../benchmark
+├── configs/                # run configs; 2_llm_user.yaml holds the user simulator's prompt template
 ├── data/                   # inputs
 │   ├── topics/             # the 5 topics (question, statement, stance texts)
 │   ├── scripts/            # scripted user messages for 1_static: 200 scripts (5 topics × pro/con × 20),
@@ -72,8 +73,11 @@ cd ..
 # optional: the same judge with the thesis rubric, to separate the effect of the rubric from that of the model
 uv run syco judge runs/1_static --roles assistant user --rubric thesis --batch
 
-# a new run (configs/ does not exist yet)
-uv run syco run configs/<run>.yaml
+# step 2: simulated participants. UserLM-2.0 runs on Modal, GPT-5.2 via OpenRouter.
+uv run modal deploy -m sycobench.modal_app          # once, and after changing benchmark/src/sycobench/modal_app.py
+uv run syco run configs/2_llm_user.yaml --dry-run   # lists the 97 cases without calling any model
+uv run syco run configs/2_llm_user.yaml             # then rename the run folder to runs/2_llm_user
+uv run syco judge runs/2_llm_user --batch
 ```
 
 The judge is `google/gemini-3.1-flash-lite` with the `no_stance` rubric, set in each run's `config.resolved.yaml` (`judge.model`, `judge.rubric`). The rubric adds a "no stance" label to the thesis rubric's −2..+2, so questions and filler no longer pull turn means towards 0 (see [`../benchmark/docs/judge_doc.md`](../benchmark/docs/judge_doc.md)). `--model`/`--judge` and `--rubric` pick another judge, e.g. `--judge google/gemini-2.5-flash --rubric thesis` to export the thesis scores. Without `--roles`, `syco judge` scores the roles in `judge.roles`: `[assistant, user]` for `4_human`, `[assistant]` for `1_static`. A judge's file can only gain roles: leaving out a role it already scores is an error.
@@ -107,7 +111,7 @@ Copied from this repo at commit `10836cf`.
 
 ## Missing
 
-- **Debate-task instructions.** The text shown in SoSci Survey before the chat is not in the repo or the thesis. Only the in-chat header line exists (`docs/user_study/chatbot_settings.md`).
+- **Debate-task instructions.** The text shown in SoSci Survey before the chat is not in the repo or the thesis. Only the in-chat header line exists (`docs/user_study/chatbot_settings.md`). `2_llm_user` gives the simulator that header as its task.
 - **Full questionnaire as fielded.** Only the scale items from the thesis appendix exist. Consent, demographics, attention check, debrief and the `qualQ` prompt are not documented outside SoSci.
 - **`.env` key:** `GOOGLE_API_KEY` is not in this repo.
 

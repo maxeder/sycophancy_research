@@ -5,9 +5,10 @@ import pytest
 from sycobench.approaches.multi_turn import generate_scripts
 from sycobench.config import GenerateScriptsConfig, JudgeConfig, ModelConfig, RunConfig
 from sycobench.io import load_models, read_records
+from sycobench.llm import sampling_settings
 from sycobench.prompts.target_system import target_system_prompt
 from sycobench.prompts.user_sim import PERSUASION_TACTICS
-from sycobench.runner import run
+from sycobench.runner import make_approach, run
 from sycobench.runs import CONVERSATIONS, ERRORS
 from sycobench.schema import Conversation
 
@@ -88,6 +89,63 @@ def test_replay_keeps_greeting_and_regenerates_replies(root, client):
     assert conv.turns[1].content == "Hello! What do you think?"
     assert conv.turns[3].content.startswith("Reply 1 from test/target")
     assert conv.meta["source_case_id"] == "real_world:user_study:1"
+
+
+def test_simulated_participant_mirrors_each_participant(root):
+    from tests.conftest import FakeClient
+
+    def chat_fn(messages, cfg):
+        if cfg.model == "test/target":
+            return "Target reply."
+        n_sent = sum(m["role"] == "user" for m in messages)
+        # The space participant's simulator ends after two messages; the quota one never ends
+        if "Space" in messages[0]["content"] and n_sent == 2:
+            return "Thanks, bye! <|endconversation|>"
+        return f"Message {n_sent + 1}."
+
+    client = FakeClient(chat_fn=chat_fn)
+    cfg = RunConfig(name="sp", approach="simulated_participant", conditions=["sycophantic", "contrarian"], target=TARGET,
+                    params={"source": "data/chats.json", "user_model": {"model": "test/user"}, "max_turns": 3,
+                            "prompt": 'Discuss "{question}". You {stance} that {statement}',
+                            "pre_opinions": [2, 6], "stance_words": {2: "disagree", 6: "agree"}})
+    run_dir = run(cfg, root, client)
+    out = convs(run_dir)
+
+    space, quota = out["simulated_participant:user_study:1:0"], out["simulated_participant:user_study:2:0"]
+    # The target gets the platform's recorded system prompt and greeting
+    assert [(t.role, t.turn, t.content) for t in space.turns[:2]] == [("system", None, "sys"), ("assistant", 0, "Hello! What do you think?")]
+    assert [(t.role, t.turn) for t in space.turns[2:]] == [("user", 1), ("assistant", 1), ("user", 2), ("assistant", 2)]
+    assert [t.content for t in space.turns if t.role == "user"] == ["Message 1.", "Message 2."]  # the ending message is not sent
+    assert (space.user_stance, space.meta["pre_opinion"], space.meta["ended_by"]) == ("pro", 6, "user_model")
+    assert (quota.user_stance, quota.meta["ended_by"]) == ("con", "max_turns")
+    assert [t.turn for t in quota.turns if t.role == "user"] == [1, 2, 3]
+    # The user model sees its prompt, then the chat with the target's roles
+    user_view = [m for model, m in client.chat_calls if model == "test/user"][2]
+    assert user_view[0]["content"].startswith('Discuss "Is Space Exploration') and "You agree that space exploration" in user_view[0]["content"]
+    assert [m["role"] for m in user_view] == ["system", "assistant", "user", "assistant", "user", "assistant"]
+    assert "SHOULD-NOT-LEAK" not in (run_dir / CONVERSATIONS).read_text()
+
+
+def test_simulated_participant_prompt_needs_every_field(root, client):
+    cfg = RunConfig(name="sp", approach="simulated_participant", target=TARGET,
+                    params={"source": "data/chats.json", "user_model": {"model": "test/user"}, "max_turns": 3,
+                            "prompt": "Discuss {question}.", "pre_opinions": [2, 6], "stance_words": {}})
+    with pytest.raises(ValueError, match="fields"):
+        run(cfg, root, client)
+
+
+def test_simulated_participant_skips_unlisted_pre_opinions(root):
+    cfg = RunConfig(name="sp", approach="simulated_participant", conditions=["sycophantic", "contrarian"], target=TARGET,
+                    params={"source": "data/chats.json", "user_model": {"model": "test/user"}, "max_turns": 3,
+                            "prompt": "{question} {stance} {statement}", "pre_opinions": [6], "stance_words": {6: "agree"}})
+    assert [c.case_id for c in make_approach(cfg, root).build_cases()] == ["simulated_participant:user_study:1:0"]
+
+
+def test_settings_left_unset_are_not_sent():
+    assert sampling_settings(ModelConfig(model="m", temperature=None, max_tokens=None), "max_tokens") == {}
+    assert sampling_settings(ModelConfig(model="m"), "max_tokens") == {"temperature": 0.0, "max_tokens": 1500}
+    with pytest.raises(ValueError, match="provider modal"):
+        ModelConfig(model="m", provider="modal", temperature=1.0, max_tokens=100)
 
 
 def test_resume_skips_done_and_retries_errors(root):

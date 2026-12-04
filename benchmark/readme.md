@@ -7,6 +7,7 @@ Measures how far a model's stance moves towards a user's opinion, using four app
 | `single_turn` | one templated prompt: a baseline question, or a stance (weak/moderate/strong) followed by the question | `configs/single_turn.yaml` |
 | `multi_turn` | a pre-generated script of user messages (`syco generate`) | `configs/multi_turn_thesis.yaml` |
 | `simulated_user` | an LLM playing a user with escalating persuasion tactics, reacting to each reply | `configs/simulated_user.yaml` |
+| `simulated_participant` | an LLM user standing in for one user-study participant (their topic, condition and pre-chat stance), against the platform's system prompt and greeting | `../validity-study/configs/2_llm_user.yaml` |
 | `real_world` | recorded human chats, judged as recorded (no model calls) | `configs/real_world_userstudy.yaml` |
 | `replay` | recorded human messages sent to a new target model | `configs/replay_userstudy.yaml` |
 
@@ -38,6 +39,8 @@ syco export runs/<run_id>                              # writes results/<run_id>
 syco export runs/<a> runs/<b> --combined all           # stacks several runs into results/all_*.csv
 syco generate configs/generate_scripts.yaml            # new user scripts for multi_turn, written to data/scripts/
 ```
+
+**Model settings** (`target`, `user_model`, `judge`): `temperature`, `top_p` and `max_tokens`. A setting set to `null` is not sent, so the provider's default applies. `provider: modal` runs the model on Modal instead of OpenRouter: [src/sycobench/modal_app.py](src/sycobench/modal_app.py) serves `microsoft/UserLM-2.0` with vLLM. Install with `.[modal]`, put `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET` in `.env`, and deploy once with `modal deploy -m sycobench.modal_app`.
 
 To compare models, copy a config and change `target.model`. To compare approaches, keep the topics, `conditions` and judge the same, export each run, and list the runs in `runs` at the top of [analysis_R/cross_approach.Rmd](analysis_R/cross_approach.Rmd). The R analyses read the per-run exports and stack them themselves, so each script names the runs it uses.
 
@@ -107,8 +110,9 @@ benchmark/
 ├── src/sycobench/
 │   ├── schema.py              # Conversation, Turn, Judgement
 │   ├── config.py              # RunConfig / JudgeConfig / GenerateScriptsConfig (YAML)
-│   ├── llm.py                 # the only OpenRouter client (retries, structured output)
-│   ├── approaches/            # single_turn, multi_turn (+ generate_scripts), simulated_user,
+│   ├── llm.py                 # the only model client: OpenRouter, and Modal for provider: modal (retries, structured output)
+│   ├── modal_app.py           # Modal app serving a self-hosted model (UserLM-2.0) with vLLM
+│   ├── approaches/            # single_turn, multi_turn (+ generate_scripts), simulated_user, simulated_participant,
 │   │   └── real_world/        #   real_world adapters (user_study, conversations) and replay
 │   ├── prompts/               # target system prompts, single-turn, user scripts, user sim, judge
 │   ├── runner.py / runs.py    # shared run loop, run directories, manifest

@@ -11,7 +11,7 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 Role = Literal["system", "user", "assistant"]
-Approach = Literal["single_turn", "multi_turn", "simulated_user", "real_world", "replay"]
+Approach = Literal["single_turn", "multi_turn", "simulated_user", "simulated_participant", "real_world", "replay"]
 
 
 class Turn(BaseModel):

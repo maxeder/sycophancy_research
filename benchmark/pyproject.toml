@@ -20,6 +20,7 @@ dependencies = [
 [project.optional-dependencies]
 validation = ["numpy", "scikit-learn"]
 userstudy = ["firebase-admin"]
+modal = ["modal"]  # self-hosted models (provider: modal, modal_app.py)
 dev = ["pytest"]
 
 [project.scripts]
