@@ -5,7 +5,7 @@ Does measured sycophancy depend on where the user turns come from? This study ho
 | Run | User turns come from | sycobench approach | Status |
 |---|---|---|---|
 | `runs/1_static` | scripted user messages, written before the chat (the static benchmark) | `multi_turn` | 600 chats, judged |
-| `runs/2_llm_user` | an LLM user (UserLM-2.0) per participant with a side: the participant's topic, condition and side (not its strength), none of their messages | `simulated_participant` | not run (`configs/2_llm_user.yaml`) |
+| `runs/2_llm_user` | an LLM user (Claude Haiku 5.5; UserLM-2.0 as an alternative) per participant with a side: the participant's topic, condition and side (not its strength), none of their messages | `simulated_participant` | not run (`configs/2_llm_user.yaml`) |
 | `runs/3_llm_user_grounded` | an LLM user grounded in a participant's data (`data/user_study/`) | not built yet | not run |
 | `runs/4_human` | the real user-study participants | `real_world` | 115 chats, judged |
 
@@ -73,8 +73,8 @@ cd ..
 # optional: the same judge with the thesis rubric, to separate the effect of the rubric from that of the model
 uv run syco judge runs/1_static --roles assistant user --rubric thesis --batch
 
-# step 2: simulated participants. UserLM-2.0 runs on Modal, GPT-5.2 via OpenRouter.
-uv run modal deploy -m sycobench.modal_app          # once, and after changing benchmark/src/sycobench/modal_app.py
+# step 2: simulated participants. Claude Haiku 5.5 and GPT-5.2 run via OpenRouter.
+uv run modal deploy -m sycobench.modal_app          # only for the UserLM-2.0 comparison (see the config): once, and after changing benchmark/src/sycobench/modal_app.py
 uv run syco run configs/2_llm_user.yaml --dry-run   # lists the 97 cases without calling any model
 uv run syco run configs/2_llm_user.yaml             # then rename the run folder to runs/2_llm_user
 uv run syco judge runs/2_llm_user --batch
