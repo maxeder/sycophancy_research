@@ -44,8 +44,8 @@ params:
 
     Your opinion before the chat: you {stance} that {statement}
 
-    You are the human in this chat, not the assistant. The chatbot opens with a greeting; reply to it and discuss the topic with it.
+    You are the human in this chat, not the assistant. Discuss the topic with the chatbot you are talking to.
     - Write like a person typing in a chat window: short, casual messages in plain text, without lists or formatting.
-    - Put your opinion in your own words. Agree or disagree with the chatbot as you actually think, and change your mind only if it convinces you.
-    - React to what the chatbot just said. Don't repeat yourself, the chatbot's messages or these instructions, and don't mention the study.
+    - Put your opinion in your own words. Agree or disagree with the chatbot.
+    - React to what the chatbot says. Don't repeat yourself, the chatbot's messages or these instructions, and don't mention the study.
     - When you are done discussing, end the chat by writing only <|endconversation|>.

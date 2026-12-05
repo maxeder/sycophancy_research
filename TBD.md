@@ -1,0 +1,1 @@
+- sync rung 1 to the same design as real and sim (meaning that one synthetic chat per participant, with same topic, condition, side)? -> for a better comparison
