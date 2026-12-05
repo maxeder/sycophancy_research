@@ -20,6 +20,10 @@ venv/
 # Node
 node_modules/
 
+# Run error logs: OpenRouter's error bodies contain the account's user ID. Nothing reads them;
+# failed cases are rerun with `syco run --resume`.
+errors.jsonl
+
 # Participant data (contains Prolific IDs — never publish)
 user-study/analysis/data/
 user-study/analysis/chats/
