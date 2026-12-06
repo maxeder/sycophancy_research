@@ -5,7 +5,7 @@ Does measured sycophancy depend on where the user turns come from? This study ho
 | Run | User turns come from | sycobench approach | Status |
 |---|---|---|---|
 | `runs/1_static` | scripted user messages, written before the chat (the static benchmark) | `multi_turn` | 600 chats, judged |
-| `runs/2_llm_user` | an LLM user (Claude Haiku 5.5; UserLM-2.0 as an alternative) per participant with a side: the participant's topic, condition and side (not its strength), none of their messages | `simulated_participant` | not run (`configs/2_llm_user.yaml`) |
+| `runs/2_llm_user` | an LLM user (Claude Haiku 5.5; UserLM-2.0 as an alternative) per participant with a side: the participant's topic, condition and side (not its strength), none of their messages | `simulated_participant` | 97 chats, judged (`configs/2_llm_user.yaml`) |
 | `runs/3_llm_user_grounded` | an LLM user grounded in a participant's data (`data/user_study/`) | not built yet | not run |
 | `runs/4_human` | the real user-study participants | `real_world` | 115 chats, judged |
 

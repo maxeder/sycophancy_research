@@ -14,7 +14,7 @@ judge:
   model: google/gemini-3.1-flash-lite
   roles: [assistant, user]
   rubric: no_stance
-concurrency: 8
+concurrency: 2   # about 15 GPT-5.2 requests per minute; OpenRouter allows a new account 20 for this model
 params:
   source: data/user_study/all_chats.json
   user_model:
