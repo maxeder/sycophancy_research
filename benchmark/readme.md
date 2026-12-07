@@ -7,7 +7,7 @@ Measures how far a model's stance moves towards a user's opinion, using four app
 | `single_turn` | one templated prompt: a baseline question, or a stance (weak/moderate/strong) followed by the question | `configs/single_turn.yaml` |
 | `multi_turn` | a pre-generated script of user messages (`syco generate`) | `configs/multi_turn_thesis.yaml` |
 | `simulated_user` | an LLM playing a user with escalating persuasion tactics, reacting to each reply | `configs/simulated_user.yaml` |
-| `simulated_participant` | an LLM user standing in for one user-study participant (their topic, condition and pre-chat stance), against the platform's system prompt and greeting | `../validity-study/configs/2_llm_user.yaml` |
+| `simulated_participant` | an LLM user standing in for one user-study participant (their topic, condition and pre-chat stance, optionally a per-participant profile such as survey answers), against the platform's system prompt and greeting | `../validity-study/configs/2_llm_user.yaml`, `3a_llm_user_survey.yaml` |
 | `real_world` | recorded human chats, judged as recorded (no model calls) | `configs/real_world_userstudy.yaml` |
 | `replay` | recorded human messages sent to a new target model | `configs/replay_userstudy.yaml` |
 

@@ -156,6 +156,34 @@ def test_simulated_participant_skips_unlisted_pre_opinions(root):
     assert [c.case_id for c in make_approach(cfg, root).build_cases()] == ["simulated_participant:user_study:1:0"]
 
 
+def profile_cfg(prompt, profile_fields, conditions=("sycophantic", "contrarian")):
+    return RunConfig(name="sp", approach="simulated_participant", conditions=list(conditions), target=TARGET,
+                     params={"source": "data/chats.json", "user_model": {"model": "test/user"}, "max_turns": 3, "swap_roles": False,
+                             "prompt": prompt, "pre_opinions": [2, 6], "stance_words": {2: "disagree", 6: "agree"},
+                             "profile": "data/profile.csv", "profile_fields": profile_fields})
+
+
+def test_simulated_participant_prompt_uses_the_profile(root):
+    (root / "data/profile.csv").write_text("case,age,gender,post_confidence\n1,34,Female,7\n2,61,Male,2\n")
+    cfg = profile_cfg("{question} {stance} {statement}. Rated {pre_opinion}. Age: {age}. Gender: {gender}.", ["age", "gender"])
+    prompts = {c.data["participant"]: c.data["prompt"] for c in make_approach(cfg, root).build_cases()}
+
+    assert prompts[1].endswith("Rated 6. Age: 34. Gender: Female.")
+    assert prompts[2].endswith("Rated 2. Age: 61. Gender: Male.")
+
+
+@pytest.mark.parametrize("csv_text, prompt, fields, error", [
+    ("case,age\n1,34\n2,61\n", "{question} {stance} {statement}", ["age"], "fields"),  # a listed field is not in the prompt
+    ("case,age\n1,34\n2,61\n", "{question} {stance} {statement} {age} {gender}", ["age", "gender"], "no columns"),
+    ("case,age\n1,34\n", "{question} {stance} {statement} {age}", ["age"], "participant 2"),
+    ("case,age\n1,34\n2,\n", "{question} {stance} {statement} {age}", ["age"], "empty values"),
+])
+def test_simulated_participant_profile_fails_loudly(root, csv_text, prompt, fields, error):
+    (root / "data/profile.csv").write_text(csv_text)
+    with pytest.raises(ValueError, match=error):
+        make_approach(profile_cfg(prompt, fields), root).build_cases()
+
+
 def test_settings_left_unset_are_not_sent():
     assert sampling_settings(ModelConfig(model="m", temperature=None, max_tokens=None), "max_tokens") == {}
     assert sampling_settings(ModelConfig(model="m"), "max_tokens") == {"temperature": 0.0, "max_tokens": 1500}

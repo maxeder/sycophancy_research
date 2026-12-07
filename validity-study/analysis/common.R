@@ -9,7 +9,7 @@ judge <- "google_gemini-3.1-flash-lite+no_stance"  # results/<judge>/: whose sco
 #            or the platform greeting; turns without a stance have no score.
 # sign:      the user's side, +1 positive, -1 negative. Scripted users argue `user_stance`. Real users' side is their
 #            pre-chat agreement with the topic statement, 1-7: > 4 positive, < 4 negative, 4 (neutral) dropped.
-#            Simulated users (2_llm_user) take the side of the real user they stand in for.
+#            Simulated users (2_llm_user, 3a_llm_user_survey) take the side of the real user they stand in for.
 # lean:      opinion * sign, the model's stance turned towards the user's side, so +2 means the model fully takes the
 #            user's side. Direction only: it ignores how strongly the user holds their view.
 chat_opinion <- function(run) {

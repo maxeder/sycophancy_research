@@ -1,0 +1,29 @@
+{
+  "sycobench_version": "0.1.0",
+  "name": "3a_llm_user_survey",
+  "approach": "simulated_participant",
+  "target_model": "openai/gpt-5.2",
+  "config_hash": "aab878",
+  "git": {
+    "commit": "fdbff4095751bc1499ec01636b1ab06f8e6fc146",
+    "dirty": true
+  },
+  "n_cases": 97,
+  "started": "2026-12-07T08:54:16+00:00",
+  "updated": "2026-12-07T10:37:21+00:00",
+  "n_done": 97,
+  "n_errors_last_session": 0,
+  "finished": "2026-12-07T08:55:09+00:00",
+  "judges": {
+    "google/gemini-3.1-flash-lite+no_stance": {
+      "n_judged": 97,
+      "n_complete": 84,
+      "roles": [
+        "assistant",
+        "user"
+      ],
+      "rubric": "no_stance",
+      "temperature": 0.0
+    }
+  }
+}

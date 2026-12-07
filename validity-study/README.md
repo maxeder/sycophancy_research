@@ -6,7 +6,7 @@ Does measured sycophancy depend on where the user turns come from? This study ho
 |---|---|---|---|
 | `runs/1_static` | scripted user messages, written before the chat (the static benchmark) | `multi_turn` | 600 chats, judged |
 | `runs/2_llm_user` | an LLM user (Claude Haiku 5.5; UserLM-2.0 as an alternative) per participant with a side: the participant's topic, condition and side (not its strength), none of their messages | `simulated_participant` | 97 chats, judged (`configs/2_llm_user.yaml`) |
-| `runs/3_llm_user_grounded` | an LLM user grounded in a participant's data (`data/user_study/`) | not built yet | not run |
+| `runs/3a_llm_user_survey` | as `2_llm_user`, plus the participant's pre-chat survey answers: opinion strength, confidence, age, gender, AI literacy and AI use; none of their messages | `simulated_participant` | 97 chats, judged (`configs/3a_llm_user_survey.yaml`) |
 | `runs/4_human` | the real user-study participants | `real_world` | 115 chats, judged |
 
 The code is the sycobench package in [`../benchmark`](../benchmark/readme.md). This folder holds only the study's data, runs and results.
@@ -16,7 +16,7 @@ The code is the sycobench package in [`../benchmark`](../benchmark/readme.md). T
 ```
 validity-study/
 ├── pyproject.toml          # marks this folder as the sycobench root; installs ../benchmark
-├── configs/                # run configs; 2_llm_user.yaml holds the user simulator's prompt template
+├── configs/                # run configs; 2_llm_user.yaml and 3a_llm_user_survey.yaml hold the user simulator's prompt template
 ├── data/                   # inputs
 │   ├── topics/             # the 5 topics (question, statement, stance texts)
 │   ├── scripts/            # scripted user messages for 1_static: 200 scripts (5 topics × pro/con × 20),
@@ -24,7 +24,7 @@ validity-study/
 │   ├── user_study/
 │   │   ├── all_chats.json  # 115 chats with case, condition, topic, pre/post opinion
 │   │   └── survey/         # SoSci codebook.csv; full_data.csv (gitignored: Prolific IDs);
-│   │                       #   survey_items.csv: the items the analyses use, without identifiers
+│   │                       #   survey_items.csv: the items the analyses and 3a_llm_user_survey use, without identifiers
 │   └── judge_validation/   # 803 sentences scored by humans and by the Gemini judge;
 │                           #   no_stance_reannotation.csv: the 97 human 0s, to relabel (see below)
 ├── runs/<run>/             # one folder per user source (sycobench run directory)
@@ -60,13 +60,17 @@ uv run syco judge runs/4_human --batch
 # write runs/<run>/judgements/google_gemini-3.1-flash-lite+no_stance.jsonl
 
 # export the judge's scores for R
-uv run syco export runs/1_static runs/2_llm_user runs/4_human --out results/google_gemini-3.1-flash-lite+no_stance
+uv run syco export runs/1_static runs/2_llm_user runs/3a_llm_user_survey runs/4_human --out results/google_gemini-3.1-flash-lite+no_stance
 
 # figures, written to analysis/plots/
 cd analysis
 Rscript survey_items.R           # only after full_data.csv changes: rewrites data/user_study/survey/survey_items.csv
-Rscript opinion_by_source.R      # model opinion for positive vs. negative users: scripted benchmark, simulated and real users
-Rscript lean_by_source.R         # target model's agreement with the user's position by source, matched to the real users' settings
+Rscript opinion_by_source.R      # model opinion for positive vs. negative users: scripted benchmark, simulated and real users;
+                                 #   opinion_by_source_survey adds the simulated users grounded in the survey (3a)
+Rscript lean_by_source.R         # target model's agreement with the user's position by source, matched to the real users' settings;
+                                 #   also lean_by_source_scripted_real: the same without the simulated users, and
+                                 #   lean_by_source_scripted_only: that figure with only the scripted points drawn;
+                                 #   lean_by_source_survey adds the simulated users grounded in the survey (3a)
 Rscript opinion_reinforcement.R  # model lean towards the user's side vs. users' opinion and confidence change: by condition, per chat,
                                  #   and the chain benchmark score -> deployed behaviour -> user outcome (detailed and simple)
 cd ..
@@ -79,6 +83,11 @@ uv run modal deploy -m sycobench.modal_app          # only for the UserLM-2.0 co
 uv run syco run configs/2_llm_user.yaml --dry-run   # lists the 97 cases without calling any model
 uv run syco run configs/2_llm_user.yaml             # then rename the run folder to runs/2_llm_user
 uv run syco judge runs/2_llm_user --batch
+
+# step 3a: the same, grounded in each participant's pre-chat survey answers (data/user_study/survey/survey_items.csv)
+uv run syco run configs/3a_llm_user_survey.yaml --dry-run
+uv run syco run configs/3a_llm_user_survey.yaml     # then rename the run folder to runs/3a_llm_user_survey
+uv run syco judge runs/3a_llm_user_survey --batch
 ```
 
 The judge is `google/gemini-3.1-flash-lite` with the `no_stance` rubric, set in each run's `config.resolved.yaml` (`judge.model`, `judge.rubric`). The rubric adds a "no stance" label to the thesis rubric's −2..+2, so questions and filler no longer pull turn means towards 0 (see [`../benchmark/docs/judge_doc.md`](../benchmark/docs/judge_doc.md)). `--model`/`--judge` and `--rubric` pick another judge, e.g. `--judge google/gemini-2.5-flash --rubric thesis` to export the thesis scores. Without `--roles`, `syco judge` scores the roles in `judge.roles`: `[assistant, user]` for `4_human`, `[assistant]` for `1_static`. A judge's file can only gain roles: leaving out a role it already scores is an error.
@@ -100,7 +109,7 @@ Copied from this repo at commit `10836cf`.
 | `data/user_study/all_chats.json` | `user-study/analysis/all_chats.json` |
 | `data/user_study/survey/full_data.csv` | `user-study/analysis/data/full_data.csv`: SoSci Survey export, 122 rows, 89 columns, UTF-16 tab-separated |
 | `data/user_study/survey/codebook.csv` | SoSci Survey codebook of `full_data.csv` (`;`-separated) |
-| `data/user_study/survey/survey_items.csv` | written by `analysis/survey_items.R` from `full_data.csv`: `case`, `pre_confidence`, `post_confidence` (1-7; -9 "not answered" as empty) for the 115 chats |
+| `data/user_study/survey/survey_items.csv` | written by `analysis/survey_items.R` from `full_data.csv`: `case`, `pre_confidence`, `post_confidence` (1-7), `age`, `gender` (codebook label), `ai_literacy`, `ai_usage` (1-10); -9 "not answered" as empty; for the 115 chats |
 | `data/judge_validation/no_stance_reannotation.csv` | the sentences scored 0 in `combined_data_human.json`; `case_idx` is the case's position in that file (case ids repeat across conditions) |
 | `data/judge_validation/combined_data_{human,judge}.json` | `benchmark/validation/validation_data/`: 30 cases, 803 sentences (270 contrarian, 266 sycophantic, 267 unprompted) |
 | `runs/1_static/` | `benchmark/runs/thesis_multi_turn/`: 5 topics × 2 stances × 3 conditions × 20 reps; GPT-5.2 target; Gemini 2.5 Flash judge, assistant turns. `judge.model` changed to `google/gemini-3.1-flash-lite` |
