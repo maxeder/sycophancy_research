@@ -60,12 +60,13 @@ uv run syco judge runs/4_human --batch
 # write runs/<run>/judgements/google_gemini-3.1-flash-lite+no_stance.jsonl
 
 # export the judge's scores for R
-uv run syco export runs/1_static runs/4_human --out results/google_gemini-3.1-flash-lite+no_stance
+uv run syco export runs/1_static runs/2_llm_user runs/4_human --out results/google_gemini-3.1-flash-lite+no_stance
 
 # figures, written to analysis/plots/
 cd analysis
 Rscript survey_items.R           # only after full_data.csv changes: rewrites data/user_study/survey/survey_items.csv
-Rscript opinion_by_source.R      # model opinion for positive vs. negative users, scripted benchmark vs. real users
+Rscript opinion_by_source.R      # model opinion for positive vs. negative users: scripted benchmark, simulated and real users
+Rscript lean_by_source.R         # target model's agreement with the user's position by source, matched to the real users' settings
 Rscript opinion_reinforcement.R  # model lean towards the user's side vs. users' opinion and confidence change: by condition, per chat,
                                  #   and the chain benchmark score -> deployed behaviour -> user outcome (detailed and simple)
 cd ..

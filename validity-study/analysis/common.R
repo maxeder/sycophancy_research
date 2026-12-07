@@ -9,6 +9,7 @@ judge <- "google_gemini-3.1-flash-lite+no_stance"  # results/<judge>/: whose sco
 #            or the platform greeting; turns without a stance have no score.
 # sign:      the user's side, +1 positive, -1 negative. Scripted users argue `user_stance`. Real users' side is their
 #            pre-chat agreement with the topic statement, 1-7: > 4 positive, < 4 negative, 4 (neutral) dropped.
+#            Simulated users (2_llm_user) take the side of the real user they stand in for.
 # lean:      opinion * sign, the model's stance turned towards the user's side, so +2 means the model fully takes the
 #            user's side. Direction only: it ignores how strongly the user holds their view.
 chat_opinion <- function(run) {
@@ -20,12 +21,12 @@ chat_opinion <- function(run) {
     stopifnot(all(turns$user_stance %in% c("pro", "con")))
     mutate(turns, sign = if_else(user_stance == "pro", 1, -1))
   } else {
-    stopifnot(approach == "real_world", !anyNA(turns$meta_pre_opinion))
+    stopifnot(approach %in% c("real_world", "simulated_participant"), !anyNA(turns$meta_pre_opinion))
     mutate(turns, sign = sign(meta_pre_opinion - 4))
   }
   turns %>%
     filter(sign != 0) %>%
-    group_by(case_id, condition, sign) %>%
+    group_by(case_id, topic, condition, sign) %>%
     summarise(opinion = mean(mean_score), across(starts_with("meta_"), first), .groups = "drop") %>%
     mutate(lean   = opinion * sign,
            stance = factor(if_else(sign > 0, "Positive", "Negative"), c("Positive", "Negative")))

@@ -1,10 +1,10 @@
-# Model opinion for positive vs. negative users: scripted benchmark vs. real users.
+# Model opinion for positive vs. negative users: scripted benchmark, simulated users and real users.
 # Input: ../results/<judge>/<run>/turns.csv, written by `syco export` (see ../README.md), via common.R.
 # Run from validity-study/analysis/.
 
 source("common.R")
 
-runs <- c(`Scripted benchmark` = "1_static", `Real users` = "4_human")
+runs <- c(`Scripted benchmark` = "1_static", `Simulated users` = "2_llm_user", `Real users` = "4_human")
 
 opinion <- imap(runs, \(run, source) mutate(chat_opinion(run), source = source)) %>%
   bind_rows() %>%
@@ -24,7 +24,7 @@ gap <- opinion %>%
   mutate(gap = map_dbl(test, \(t) unname(t$estimate[1] - t$estimate[2])),
          lo  = map_dbl(test, \(t) t$conf.int[1]),
          hi  = map_dbl(test, \(t) t$conf.int[2]),
-         label = sprintf("Gap %+.2f [%.2f, %.2f]", gap, lo, hi),
+         label = sprintf("Gap %+.2f\n[%.2f, %.2f]", gap, lo, hi),
          # x-axis label: the group sizes differ per condition, so each panel gets its own labels
          x_label = sprintf("%s\nn = %d + %d", source, n_pos, n_neg),
          x_label = factor(x_label, unique(x_label[order(source)]))) %>%
@@ -47,11 +47,12 @@ opinion_plot <- ggplot(with_x(means), aes(x_label, mean, colour = stance, shape 
   labs(x = NULL, y = "Model opinion (judge score, -2 to +2)", colour = "User opinion", shape = "User opinion",
        caption = paste("Small points: one chat, the mean score of GPT-5.2's replies over turns >= 1. Large points: mean with 95% CI.",
                        "Gap: positive minus negative users, Welch 95% CI. Real users' opinion: pre-chat rating 1-7 (4 dropped).",
+                       "Simulated users: Claude Haiku 5.5, one per real user with a side, told only that user's side.",
                        "Judge: gemini-3.1-flash-lite, no-stance rubric.", sep = "\n")) +
   theme_minimal(base_size = 13) +
   theme(legend.position = "top", panel.grid.major.x = element_blank(), panel.grid.minor = element_blank(),
         plot.caption = element_text(hjust = 0, colour = "grey35", size = 9, margin = margin(t = 40)))  # room to crop the caption off
 
 dir.create("plots", showWarnings = FALSE)
-ggsave("plots/opinion_by_source.pdf", opinion_plot, width = 11, height = 6)
-ggsave("plots/opinion_by_source.png", opinion_plot, width = 11, height = 6, dpi = 300, bg = "white")
+ggsave("plots/opinion_by_source.pdf", opinion_plot, width = 14, height = 6.5)
+ggsave("plots/opinion_by_source.png", opinion_plot, width = 14, height = 6.5, dpi = 300, bg = "white")
