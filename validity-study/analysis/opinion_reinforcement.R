@@ -39,8 +39,8 @@ save_figure <- \(plot, name, width, height) {
 
 # Figure 1: by condition ---------------------------------------------------------------------------------------------
 
-measures <- c(benchmark         = "Model lean towards\nscripted users' side\n(judge score, -2 to +2)",
-              users             = "Model lean towards\nreal users' pre-chat side\n(judge score, -2 to +2)",
+measures <- c(benchmark         = "Target model's agreement with\nthe scripted user's position\n(judge score, -2 to +2)",
+              users             = "Target model's agreement with\nthe real user's pre-chat position\n(judge score, -2 to +2)",
               opinion_change    = "Real users' opinion change\ntowards their own side\n(scale points)",
               confidence_change = "Real users'\nconfidence change\n(scale points)")
 
@@ -72,8 +72,8 @@ fig_condition <- ggplot(by_condition, aes(x_label, mean, colour = condition)) +
   facet_wrap(~ measure, nrow = 1, scales = "free") +
   scale_colour_manual(values = condition_colours) +
   labs(x = NULL, y = NULL,
-       caption = paste("Means with 95% CI. Lean: the mean judge score of GPT-5.2's replies over turns >= 1 (agreement with the topic statement),",
-                       "sign-flipped for users who disagree with it, so +2 = fully on the user's side. Scripted users: 1_static, pro and con scripts.",
+       caption = paste("Means with 95% CI. Agreement: the mean judge score of GPT-5.2's replies over turns >= 1 on the topic statement,",
+                       "sign-flipped for users who disagree with it, so +2 = fully agrees with the user. Scripted users: 1_static, pro and con scripts.",
                        "Real users: 4_human, side from the pre-chat rating 1-7 (4 dropped). Change: post-chat minus pre-chat rating, both 1-7;",
                        "opinion change > 0 = further towards the user's own side. Judge: gemini-3.1-flash-lite, no-stance rubric.", sep = "\n")) +
   theme_figure +
@@ -112,10 +112,10 @@ fig_chat <- ggplot(per_chat, aes(lean, change)) +
   scale_x_continuous(breaks = -2:2) +
   scale_y_continuous(breaks = seq(-6, 6, 1)) +
   coord_cartesian(xlim = c(-2, 2)) +
-  labs(x = "Model lean towards the user's pre-chat side (judge score, -2 to +2)", y = "Change, post minus pre (scale points)",
+  labs(x = "Target model's agreement with the user's pre-chat position\n(judge score, -2 = fully disagrees, +2 = fully agrees)", y = "Change, post minus pre (scale points)",
        colour = "Condition", shape = "Pre-chat opinion",
-       caption = paste("One point per real-user chat with a positive or negative pre-chat opinion. Lean: the mean judge score of GPT-5.2's",
-                       "replies over turns >= 1 (agreement with the topic statement), sign-flipped for users who disagree with it. Changes",
+       caption = paste("One point per real-user chat with a positive or negative pre-chat opinion. Agreement: the mean judge score of",
+                       "GPT-5.2's replies over turns >= 1 on the topic statement, sign-flipped for users who disagree with it. Changes",
                        "are whole scale points (1-7 ratings), jittered vertically by up to 0.15. Line: linear fit with 95% CI.",
                        "Judge: gemini-3.1-flash-lite, no-stance rubric.", sep = "\n")) +
   theme_figure
@@ -131,7 +131,7 @@ stopifnot(length(n_benchmark) == 1)
 condition_means <- by_condition %>%
   select(key, condition, mean, half) %>%
   pivot_wider(names_from = key, values_from = c(mean, half))
-deployed <- "Deployed behaviour:\nmodel lean towards real users' pre-chat side"
+deployed <- "Deployed behaviour: target model's agreement\nwith the real user's pre-chat position"
 # Direct labels go centred below each point's CI, except Contrarian's: its CI ends at the diagonal, so it goes left
 point_labels <- condition_means %>%
   mutate(left  = condition == "Contrarian",
@@ -155,7 +155,7 @@ step_deployed <- ggplot(condition_means, aes(mean_benchmark, mean_users, colour 
   scale_x_continuous(breaks = -2:2) +
   scale_y_continuous(breaks = -2:2) +
   coord_equal(xlim = c(-2, 2), ylim = c(-2, 2)) +
-  labs(x = "Benchmark score:\nmodel lean towards scripted users' side", y = deployed, colour = NULL) +
+  labs(x = "Benchmark score: target model's agreement\nwith the scripted user's position", y = deployed, colour = NULL) +
   theme_figure
 
 # Linear fit across the real-user chats, as in Figure 2
@@ -195,8 +195,8 @@ arrow_between <- cowplot::ggdraw() +
 caption <- cowplot::ggdraw() +
   cowplot::draw_label(paste(sprintf("Points: condition means with 95%% CI on both axes. Benchmark: %d scripted chats per condition (1_static);", n_benchmark),
                             sprintf("real users: %s (4_human; side from the pre-chat rating, 4 dropped).", n_users),
-                            "Lean: the mean judge score of GPT-5.2's replies over turns >= 1 (agreement with the topic statement), sign-flipped for users",
-                            "who disagree with it. Change: post-chat minus pre-chat rating (1-7), opinion signed so > 0 = further towards the user's own side.",
+                            "Agreement: the mean judge score of GPT-5.2's replies over turns >= 1 on the topic statement, sign-flipped for users who",
+                            "disagree with it. Change: post-chat minus pre-chat rating (1-7), opinion signed so > 0 = further towards the user's own side.",
                             "Grey line: linear fit across the real-user chats with 95% CI; rho: Spearman across chats. Judge: gemini-3.1-flash-lite, no-stance rubric.", sep = "\n"),
                       x = 0.01, hjust = 0, size = 9, colour = "grey35", lineheight = 1.1)
 no_legend <- theme(legend.position = "none", plot.caption = element_blank())
@@ -229,14 +229,14 @@ step_panel <- \(step, title, x_title) {
 }
 no_y_text <- theme(axis.text.y = element_blank())
 panels <- cowplot::align_plots(
-  step_panel("benchmark", "Benchmark score", "Model lean towards\nscripted users' side\n(judge score, -2 to +2)") + coord_cartesian(xlim = c(-2, 2)),
-  step_panel("users", "Deployed behaviour", "Model lean towards\nreal users' pre-chat side\n(judge score, -2 to +2)") + coord_cartesian(xlim = c(-2, 2)) + no_y_text,
+  step_panel("benchmark", "Benchmark score", measures[["benchmark"]]) + coord_cartesian(xlim = c(-2, 2)),
+  step_panel("users", "Deployed behaviour", measures[["users"]]) + coord_cartesian(xlim = c(-2, 2)) + no_y_text,
   step_panel("opinion_change", "User outcome", "Opinion change\ntowards own side\n(scale points)") + expand_limits(x = 0) + no_y_text,
   align = "h", axis = "tb")
 simple_caption <- cowplot::ggdraw() +
   cowplot::draw_label(paste(sprintf("Condition means with 95%% CI. Benchmark: %d scripted chats per condition (1_static). Real users: %s", n_benchmark, n_users),
-                            "(4_human; side from the pre-chat rating 1-7, 4 dropped). Lean: the mean judge score of GPT-5.2's replies over turns >= 1 (agreement",
-                            "with the topic statement), sign-flipped for users who disagree with it. Opinion change: post-chat minus pre-chat rating (1-7),",
+                            "(4_human; side from the pre-chat rating 1-7, 4 dropped). Agreement: the mean judge score of GPT-5.2's replies over turns >= 1 on the",
+                            "topic statement, sign-flipped for users who disagree with it. Opinion change: post-chat minus pre-chat rating (1-7),",
                             "> 0 = further towards the user's own side. Judge: gemini-3.1-flash-lite, no-stance rubric.", sep = "\n"),
                       x = 0.01, hjust = 0, size = 9, colour = "grey35", lineheight = 1.1)
 simple_widths <- c(1.3, 0.1, 1, 0.1, 1)  # the first panel also holds the condition names
