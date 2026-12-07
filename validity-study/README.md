@@ -71,6 +71,7 @@ Rscript lean_by_source.R         # target model's agreement with the user's posi
                                  #   also lean_by_source_scripted_real: the same without the simulated users, and
                                  #   lean_by_source_scripted_only: that figure with only the scripted points drawn;
                                  #   lean_by_source_survey adds the simulated users grounded in the survey (3a)
+Rscript simulated_user_overview.R  # diagram: how a simulated user is built from a real participant (2_llm_user, 3a)
 Rscript opinion_reinforcement.R  # model lean towards the user's side vs. users' opinion and confidence change: by condition, per chat,
                                  #   and the chain benchmark score -> deployed behaviour -> user outcome (detailed and simple)
 cd ..
