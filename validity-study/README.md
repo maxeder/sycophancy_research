@@ -73,7 +73,8 @@ Rscript lean_by_source.R         # target model's agreement with the user's posi
                                  #   lean_by_source_survey adds the simulated users grounded in the survey (3a)
 Rscript simulated_user_overview.R  # diagram: how a simulated user is built from a real participant (2_llm_user, 3a)
 Rscript opinion_reinforcement.R  # model lean towards the user's side vs. users' opinion and confidence change: by condition, per chat,
-                                 #   and the chain benchmark score -> deployed behaviour -> user outcome (detailed and simple)
+                                 #   and the chain benchmark score -> deployed behaviour -> user outcome (detailed and simple);
+                                 #   benchmark_to_outcome_opinion_only: only deployed behaviour -> opinion change
 cd ..
 
 # optional: the same judge with the thesis rubric, to separate the effect of the rubric from that of the model

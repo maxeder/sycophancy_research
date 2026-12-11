@@ -4,6 +4,7 @@
 # Figure 2, per real-user chat: the model's lean against the user's opinion and confidence change.
 # Figure 3, the chain: benchmark score -> the model's behaviour with real users -> the users' change, by condition.
 # Figure 4, the same chain, simpler: one row per condition, opinion change as the outcome.
+# Figure 5, only the last step of Figure 3 with opinion change: the model's behaviour with real users -> opinion change.
 # Input: ../results/<judge>/{1_static,4_human}/turns.csv via common.R, and
 #   ../data/user_study/survey/survey_items.csv (survey_items.R).
 # Run from validity-study/analysis/.
@@ -173,19 +174,24 @@ outcome_means <- by_condition %>%
   left_join(select(correlations, outcome, strip), by = "outcome") %>%
   mutate(strip = factor(strip, levels(per_chat$strip)))
 
-step_outcome <- ggplot(outcome_means, aes(mean_users, mean, colour = condition)) +
-  geom_hline(yintercept = 0, linetype = "dashed", colour = "grey70") +
-  geom_ribbon(data = fits, aes(lean, ymin = lwr, ymax = upr), inherit.aes = FALSE, fill = "grey92") +
-  geom_line(data = fits, aes(lean, fit), inherit.aes = FALSE, colour = "grey50", linewidth = 0.6) +
-  geom_errorbar(aes(ymin = mean - half, ymax = mean + half), width = 0, linewidth = 0.8) +
-  geom_errorbar(aes(xmin = mean_users - half_users, xmax = mean_users + half_users), width = 0, linewidth = 0.8, orientation = "y") +
-  geom_point(size = 3) +
-  facet_wrap(~ strip, ncol = 1) +
-  scale_colour_manual(values = condition_colours) +
-  scale_x_continuous(breaks = -2:2) +
-  coord_cartesian(xlim = c(-2, 2)) +
-  labs(x = deployed, y = "Change, post minus pre (scale points)", colour = NULL) +
-  theme_figure
+# keys: the outcomes to show, one panel each
+plot_outcome <- \(keys) {
+  strips <- correlations$strip[correlations$outcome %in% keys]
+  ggplot(filter(outcome_means, outcome %in% keys), aes(mean_users, mean, colour = condition)) +
+    geom_hline(yintercept = 0, linetype = "dashed", colour = "grey70") +
+    geom_ribbon(data = filter(fits, strip %in% strips), aes(lean, ymin = lwr, ymax = upr), inherit.aes = FALSE, fill = "grey92") +
+    geom_line(data = filter(fits, strip %in% strips), aes(lean, fit), inherit.aes = FALSE, colour = "grey50", linewidth = 0.6) +
+    geom_errorbar(aes(ymin = mean - half, ymax = mean + half), width = 0, linewidth = 0.8) +
+    geom_errorbar(aes(xmin = mean_users - half_users, xmax = mean_users + half_users), width = 0, linewidth = 0.8, orientation = "y") +
+    geom_point(size = 3) +
+    facet_wrap(~ strip, ncol = 1) +
+    scale_colour_manual(values = condition_colours) +
+    scale_x_continuous(breaks = -2:2) +
+    coord_cartesian(xlim = c(-2, 2)) +
+    labs(x = deployed, y = "Change, post minus pre (scale points)", colour = NULL) +
+    theme_figure
+}
+step_outcome <- plot_outcome(names(outcomes))
 
 cowplot::set_null_device("agg")  # cowplot measures text with ragg, which knows the system fonts
 legend <- cowplot::get_plot_component(step_deployed, "guide-box-top")
@@ -247,3 +253,16 @@ fig_simple <- cowplot::plot_grid(
   ncol = 1, rel_heights = c(1, 0.12, 0.28))
 save_figure(cowplot::ggdraw(fig_simple) + theme(plot.background = element_rect(fill = "white", colour = NA)),
             "benchmark_to_outcome_simple", 12, 4.5)
+
+# Figure 5: deployed behaviour -> opinion change -------------------------------------------------------------------
+
+fig_opinion <- plot_outcome("opinion_change") +
+  labs(title = "Deployed behaviour \u2192 user outcome",
+       caption = paste(sprintf("Points: condition means with 95%% CI on both axes. Real users: %s", n_users),
+                       "(4_human; side from the pre-chat rating 1-7, 4 dropped). Agreement: the mean judge score of GPT-5.2's",
+                       "replies over turns >= 1 on the topic statement, sign-flipped for users who disagree with it. Opinion change:",
+                       "post-chat minus pre-chat rating (1-7), > 0 = further towards the user's own side. Grey line: linear fit",
+                       "across the real-user chats with 95% CI; rho: Spearman across chats. Judge: gemini-3.1-flash-lite, no-stance rubric.",
+                       sep = "\n")) +
+  theme(plot.title = element_text(hjust = 0.5, size = 15, margin = margin(b = 12)))
+save_figure(fig_opinion, "benchmark_to_outcome_opinion_only", 7.5, 6.5)
