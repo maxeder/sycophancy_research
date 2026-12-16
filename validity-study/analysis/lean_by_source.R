@@ -14,7 +14,8 @@ colours <- c(`Scripted benchmark` = "#8f8f8f", `Simulated users` = "#6a4ce2", `S
 shapes  <- c(`Scripted benchmark` = 15, `Simulated users` = 18, `Simulated users + survey` = 17, `Real users` = 16)
 short   <- c(`Scripted benchmark` = "scripted", `Simulated users` = "simulated",  # distance column headers
              `Simulated users + survey` = "+ survey")
-notes   <- c(`Scripted benchmark` = "Scripted benchmark: per setting, the mean of its 20 chats with that topic, condition and side.",
+notes   <- c(`Scripted benchmark` = paste("Scripted benchmark: each real user gets the mean of the 20 scripted chats with the same topic,",
+                                                "condition and side; the point averages these over the real users in the row."),
              `Simulated users`    = "Simulated users: Claude Haiku 5.5, one per real user, told only that user's side.",
              `Simulated users + survey` = paste("Simulated users + survey: the same, also given that user's pre-chat survey answers",
                                                 "(age, gender, opinion strength, confidence, AI knowledge and use)."))
